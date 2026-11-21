@@ -32,8 +32,8 @@ import {
   useLocation,
 } from "react-router-dom";
 const OnboardingWizard = lazy(() => import("./onboarding/OnboardingWizard").then(module => ({ default: module.OnboardingWizard })));
-import { appMode, hasApprovedLegalNotices, supabase } from "./lib/config";
-import { formatMoney, getSetupFee, planDetails, type PlanCode } from "./lib/onboarding";
+import { appMode, supabase } from "./lib/config";
+import { formatMoney, marketingPlans, performancePartnership, type MarketingPlanCode } from "./lib/onboarding";
 import { AcceptInvitePage, AccountPage, ClerkLogoutButton, ClerkProtected, ClerkSignInPage, ClerkSignUpPage, InviteStaffPage } from "./auth/ClerkAuth";
 import { useAuth } from "@clerk/react";
 import { AssistantHost } from "./assistant/AssistantHost";
@@ -424,8 +424,14 @@ function Landing() {
 }
 
 function Pricing() {
-  const [billing, setBilling] = useState<"monthly" | "annual">("monthly");
-  const signupReady = appMode === "production" && hasApprovedLegalNotices;
+  const [selectedPlan, setSelectedPlan] = useState<MarketingPlanCode>("growth");
+  const [adBudget, setAdBudget] = useState<number>(marketingPlans.growth.adRecommended);
+  const [website, setWebsite] = useState(true);
+  const plan = marketingPlans[selectedPlan];
+  const websiteFee = website || plan.websiteRequired ? plan.websiteSetup : 0;
+  const monthlyTotal = plan.monthly + adBudget;
+  const firstMonth = monthlyTotal + websiteFee;
+  const threeMonth = monthlyTotal * plan.minimumMonths + websiteFee;
 
   return (
     <div className="tutorial-page">
@@ -434,40 +440,38 @@ function Pricing() {
         <div className="eyebrow"><span className="eyebrow-dot" /> Plans for growing dealerships</div>
         <div className="pricing-intro">
           <div>
-            <h1>Clear plans.<br /><span>Room to grow.</span></h1>
-            <p>Choose a starting point for one dealership location. Compare the subscription, then review any setup work and the final quote during onboarding.</p>
-          </div>
-          <div className="billing-switch" role="group" aria-label="Billing interval">
-            <button type="button" className={billing === "monthly" ? "selected" : ""} aria-pressed={billing === "monthly"} onClick={() => setBilling("monthly")}>Monthly</button>
-            <button type="button" className={billing === "annual" ? "selected" : ""} aria-pressed={billing === "annual"} onClick={() => setBilling("annual")}>Annual</button>
+            <h1>Marketing that<br /><span>moves metal.</span></h1>
+            <p>AI-powered content, paid social and CRM follow-up for South African dealerships. Your marketing fee and advertising budget stay clearly separate.</p>
           </div>
         </div>
         <div className="pricing-grid">
-          {(Object.entries(planDetails) as [PlanCode, (typeof planDetails)[PlanCode]][]).map(([code, plan]) => (
+          {(Object.entries(marketingPlans) as [MarketingPlanCode, (typeof marketingPlans)[MarketingPlanCode]][]).map(([code, plan]) => (
             <article className={`pricing-card ${code === "growth" ? "pricing-card-featured" : ""}`} key={code}>
-              <div className="pricing-card-top"><span className="pricing-card-index">{code === "essentials" ? "01" : code === "growth" ? "02" : "03"} / PLAN</span>{code === "growth" && <span className="pricing-badge">For growing teams</span>}</div>
+              <div className="pricing-card-top"><span className="pricing-card-index">{code === "starter" ? "01" : code === "growth" ? "02" : "03"} / PLAN</span>{code === "growth" && <span className="pricing-badge">Most Popular</span>}</div>
               <h2>{plan.name}</h2>
-              <p className="pricing-card-description">{code === "essentials" ? "The daily essentials for a small dealership team." : code === "growth" ? "More seats and support as your operation expands." : "A broader service with a managed website and social content."}</p>
-              <div className="pricing-amount"><strong>{formatMoney(billing === "monthly" ? plan.monthly : plan.annual)}</strong><span>/{billing === "monthly" ? "month" : "year"}</span></div>
-              <p className="pricing-billing-note">{billing === "monthly" ? `${formatMoney(plan.annual)} if billed annually · save ${formatMoney(plan.saving)}` : `Billed upfront · save ${formatMoney(plan.saving)} against 12 monthly payments`}</p>
-              <Button to={signupReady ? "/start" : "/demo"} variant={code === "growth" ? "primary" : "outline"}>{signupReady ? "Continue to setup" : "Explore the demo"} <ArrowRight size={16} /></Button>
+              <p className="pricing-card-description">{plan.description}</p>
+              <div className="pricing-amount"><strong>{formatMoney(plan.monthly)}</strong><span>/month</span></div>
+              <p className="pricing-billing-note">Management fee · {plan.minimumMonths}-month minimum</p>
+              <Button to="#calculator" variant={code === "growth" ? "primary" : "outline"} onClick={() => { setSelectedPlan(code); setAdBudget(plan.adRecommended); setWebsite(!plan.websiteRequired); }}>{plan.cta} <ArrowRight size={16} /></Button>
               <div className="pricing-features">
-                <span><Check size={16} /> Stock, leads, tasks and sales pipeline</span>
-                <span><Check size={16} /> {plan.users} user accounts</span>
-                <span><Check size={16} /> {plan.support}</span>
-                <span><Check size={16} /> AI: {plan.ai}</span>
-                <span><Check size={16} /> Website: {plan.website}</span>
-                <span><Check size={16} /> Social: {plan.social}</span>
+                {plan.features.map(feature => <span key={feature}><Check size={16} /> {feature}</span>)}
               </div>
             </article>
           ))}
         </div>
-        <section className="pricing-detail" aria-labelledby="pricing-setup-title">
-          <div><span className="panel-kicker">BEFORE CHECKOUT</span><h2 id="pricing-setup-title">Setup and billing, upfront.</h2><p>Guided self-service has no assisted CRM migration fee on Essentials or Growth. Managed self-service includes a separate {formatMoney(getSetupFee("managed", "self_service"))} launch setup fee.</p></div>
-          <div><h3>Assisted online setup</h3><ul>{(Object.entries(planDetails) as [PlanCode, (typeof planDetails)[PlanCode]][]).map(([code, plan]) => <li key={code}><span>{plan.name}</span><strong>{formatMoney(getSetupFee(code, "online"))}</strong></li>)}</ul><p>In-person assistance, unsupported imports, domain costs and advertising are quoted separately. Setup fees may be paid upfront or in three monthly instalments where offered.</p></div>
+        <section className="pricing-detail pricing-calculator" id="calculator" aria-labelledby="calculator-title">
+          <div><span className="panel-kicker">ESTIMATE YOUR MONTH</span><h2 id="calculator-title">Build your estimate.</h2><p>Your subscription pays for our content, campaign management, CRM and marketing services. Advertising is paid separately by you directly to Meta.</p>
+            <label className="calculator-field">Package<select value={selectedPlan} onChange={e => { const next = e.target.value as MarketingPlanCode; setSelectedPlan(next); setAdBudget(marketingPlans[next].adRecommended); setWebsite(!marketingPlans[next].websiteRequired); }}>{Object.entries(marketingPlans).map(([code, item]) => <option key={code} value={code}>{item.name} · {formatMoney(item.monthly)}/month</option>)}</select></label>
+            <label className="calculator-field">Monthly advertising budget<input type="range" min={plan.adMin} max={plan.adMax} step={50000} value={adBudget} onChange={e => setAdBudget(Number(e.target.value))} /><span className="range-value">{formatMoney(adBudget)} <small>paid to Meta</small></span></label>
+            <label className={`calculator-check ${plan.websiteRequired ? "locked" : ""}`}><input type="checkbox" checked={website || plan.websiteRequired} disabled={plan.websiteRequired} onChange={e => setWebsite(e.target.checked)} /> Website setup {plan.websiteRequired ? "(required)" : "(optional)"} · {formatMoney(plan.websiteSetup)} once-off</label>
+          </div>
+          <div className="calculator-summary"><div><span>Marketing subscription</span><strong>{formatMoney(plan.monthly)}<small>/month</small></strong></div><div><span>Advertising budget</span><strong>{formatMoney(adBudget)}<small>/month to Meta</small></strong></div><div className="summary-total"><span>Estimated first month</span><strong>{formatMoney(firstMonth)}</strong></div><div className="summary-total"><span>Estimated three-month commitment</span><strong>{formatMoney(threeMonth)}</strong></div><p>Estimates in ZAR. VAT, messaging usage and other usage-based charges may apply. Advertising spend is never revenue earned by mzansiMotorStack.</p></div>
         </section>
-        <p className="pricing-disclaimer">Prices are shown in ZAR. VAT treatment, AI usage allowances and any optional services must be confirmed in your final quote before checkout. {!signupReady && "The demo cannot create a paid plan; production signup remains paused until pricing and legal notices are approved."}</p>
-        <div className="pricing-next"><span>Want to see the workspace first?</span><Button to="/demo" variant="dark">Explore the demo <ArrowRight size={16} /></Button></div>
+        <section className="pricing-detail partnership" aria-labelledby="partnership-title"><div><span className="panel-kicker">CUSTOM PARTNERSHIP</span><h2 id="partnership-title">Performance Partnership.</h2><p>For dealerships that want part of the management fee tied to verified outcomes. Subject to approval and a signed agreement.</p><Button to="/contact" variant="dark">Request a Performance Partnership <ArrowRight size={16} /></Button></div><ul><li><span>Management fee</span><strong>{formatMoney(performancePartnership.monthly)}/month</strong></li><li><span>Verified vehicle sale commission</span><strong>{formatMoney(performancePartnership.commissionPerSale)} per sale</strong></li><li><span>Included</span><strong>2 videos · 1 Meta campaign · CRM follow-up</strong></li><li><span>Agreement</span><strong>{performancePartnership.minimumMonths}-month minimum</strong></li></ul></section>
+        <section className="pricing-detail website-services" aria-labelledby="website-title"><div><span className="panel-kicker">WEBSITE SERVICES</span><h2 id="website-title">A better digital forecourt.</h2><p>Starter and Growth can add a dealership website. Premium includes required setup. Ongoing hosting and maintenance are quoted separately from development.</p></div><ul>{["Vehicle inventory listings", "Enquiry forms and WhatsApp integration", "Lead capture connected to CRM", "Analytics and mobile-responsive design"].map(item => <li key={item}><span><Check size={16} /> {item}</span></li>)}</ul></section>
+        <section className="pricing-detail pricing-notes" aria-labelledby="notes-title"><div><span className="panel-kicker">FAIR USE</span><h2 id="notes-title">Clear scope, honest expectations.</h2></div><ul><li>Additional AI videos and extra revisions can be purchased separately.</li><li>High-volume SMS, WhatsApp and email messaging may carry usage charges.</li><li>Packages have limited deliverables and campaign-management scope; there are no unlimited generations or revisions.</li><li>No package guarantees a number of leads or sales. Commissions apply only to verified qualifying sales under the signed agreement.</li></ul></section>
+        <section className="pricing-faq" aria-labelledby="faq-title"><span className="panel-kicker">QUESTIONS, ANSWERED</span><h2 id="faq-title">Pricing without the fine print fog.</h2>{["Is advertising included in the monthly subscription?", "How much should I spend on Facebook and Instagram ads?", "Do I need a website?", "What happens after the three-month agreement?", "Who owns the advertising accounts?", "Can I purchase extra videos?", "Is the CRM included and how are leads tracked?", "Can I pay based on vehicle sales?", "Are sales guaranteed and what happens if I cancel?"].map((question, i) => <details key={question}><summary>{question}<ChevronDown size={16} /></summary><p>{["No. Your budget is paid separately to Meta and is never treated as our revenue.", "Starter begins at R1,500; Growth is typically R3,000–R7,500; Premium R7,500–R20,000+. We’ll tune this to your stock and goals.", "Only Premium requires it. Starter and Growth can add one with inventory, enquiry, WhatsApp, CRM and analytics features.", "The service continues month-to-month after the minimum term unless you cancel under the agreement.", "You do. We manage campaigns with your permission; the accounts and data remain yours.", "Yes, subject to availability and a separate quote.", "CRM is included in all three plans, with lead tracking and increasing levels of automation.", "Yes. Apply for the Performance Partnership; it is custom and approval-based.", "No leads or sales are guaranteed. Cancellation follows the notice terms in your signed agreement."][i]}</p></details>)}</section>
+        <p className="pricing-disclaimer">All prices are estimates in ZAR. Final quotes confirm VAT treatment, usage allowances, scope and applicable terms. Existing CRM-only plans remain available during onboarding.</p>
       </main>
       <PublicFooter />
     </div>

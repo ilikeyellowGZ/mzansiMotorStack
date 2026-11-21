@@ -1,7 +1,9 @@
 import type { Json } from "./database.types";
 import { planDetails } from "../../supabase/functions/_shared/productCatalog";
 export { planDetails, getSetupFee } from "../../supabase/functions/_shared/productCatalog";
+export { marketingPlans, performancePartnership } from "../../supabase/functions/_shared/productCatalog";
 export type { PlanCode, SetupMethod } from "../../supabase/functions/_shared/productCatalog";
+export type { MarketingPlanCode } from "../../supabase/functions/_shared/productCatalog";
 import type { PlanCode, SetupMethod } from "../../supabase/functions/_shared/productCatalog";
 
 const zarFormatter = new Intl.NumberFormat("en-ZA", {

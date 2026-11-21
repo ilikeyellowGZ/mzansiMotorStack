@@ -4082,6 +4082,55 @@ select:focus-visible {
 @media (max-width: 900px) { .pricing-intro { align-items: flex-start; flex-direction: column; } .pricing-grid { grid-template-columns: 1fr; gap: 16px; } .pricing-card-description, .pricing-billing-note { min-height: 0; } .pricing-detail { gap: 32px; } }
 @media (max-width: 760px) { .pricing-main { padding-block: 64px 72px; } .pricing-grid { margin-top: 32px; } .pricing-card { padding: 24px 20px; } .pricing-detail, .legal-sections { grid-template-columns: 1fr; } .pricing-detail { margin-top: 48px; padding: 24px 20px; } .pricing-next { align-items: flex-start; flex-direction: column; margin-top: 48px; padding: 24px 20px; } .privacy-cards { grid-template-columns: 1fr; } .privacy-cards article { min-height: 0; } }
 
+/* Managed marketing pricing surface. The legacy CRM plan remains in onboarding. */
+.pricing-card { position: relative; transition: transform var(--duration-surface) var(--ease-out), box-shadow var(--duration-surface) ease, border-color var(--duration-control) ease; }
+.pricing-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-card); }
+.pricing-card-featured { box-shadow: 0 18px 44px rgba(36,53,47,.16); }
+.pricing-card-featured:hover { box-shadow: 0 22px 52px rgba(36,53,47,.22); }
+.pricing-card-description { min-height: 0; }
+.pricing-features { gap: 12px; }
+.pricing-detail { align-items: start; }
+.pricing-calculator { background: var(--pine); color: var(--surface); border-color: var(--pine); }
+.pricing-calculator p, .pricing-calculator .panel-kicker { color: var(--mint); }
+.pricing-calculator h2, .partnership h2, .website-services h2, .pricing-notes h2, .pricing-faq h2 { text-transform: uppercase; letter-spacing: var(--tracking-display); line-height: 1; }
+.calculator-field { display: grid; gap: 8px; margin-top: 24px; color: var(--mint); font-size: var(--type-14); font-weight: 700; }
+.calculator-field select { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid rgba(255,255,255,.22); border-radius: var(--radius-nav); background: rgba(255,255,255,.08); color: var(--surface); }
+.calculator-field input[type="range"] { accent-color: var(--lime); }
+.range-value { color: var(--lime); font-size: var(--type-20); font-variant-numeric: tabular-nums; }
+.range-value small { color: var(--mint); font-size: var(--type-12); font-weight: 400; }
+.calculator-check { display: flex; align-items: center; gap: 10px; margin-top: 24px; color: var(--mint); font-size: var(--type-14); }
+.calculator-check input { width: 18px; height: 18px; accent-color: var(--lime); }
+.calculator-summary { display: grid; gap: 0; padding: 8px 0 0; }
+.calculator-summary > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 16px 0; border-bottom: 1px solid rgba(255,255,255,.18); }
+.calculator-summary span { color: var(--mint); font-size: var(--type-14); }
+.calculator-summary strong { text-align: right; font-size: var(--type-20); font-variant-numeric: tabular-nums; }
+.calculator-summary strong small { display: block; color: var(--mint); font-size: var(--type-12); font-weight: 400; }
+.calculator-summary .summary-total { border-bottom: 0; padding-top: 20px; }
+.calculator-summary .summary-total strong { color: var(--lime); font-size: clamp(28px, 4vw, 44px); }
+.calculator-summary p { margin-top: 18px; color: var(--mint); font-size: var(--type-12); }
+.partnership { background: var(--mint); }
+.partnership ul, .website-services ul, .pricing-notes ul { margin: 0; padding: 0; list-style: none; }
+.partnership li, .website-services li { display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: var(--type-14); }
+.partnership li strong { text-align: right; font-variant-numeric: tabular-nums; }
+.website-services { background: var(--surface); }
+.website-services li { justify-content: flex-start; }
+.website-services li svg { margin-right: 8px; color: var(--color-success-text); vertical-align: middle; }
+.pricing-notes { grid-template-columns: 1fr 1fr; }
+.pricing-notes li { padding: 10px 0 10px 20px; color: var(--ink-soft); font-size: var(--type-14); line-height: 1.5; position: relative; }
+.pricing-notes li::before { content: ""; position: absolute; left: 0; top: 18px; width: 6px; height: 6px; border-radius: 50%; background: var(--lime); }
+.pricing-faq { margin-top: 80px; }
+.pricing-faq h2 { max-width: 680px; margin: 14px 0 28px; font-size: clamp(32px, 5vw, 64px); }
+.pricing-faq details { border-top: 1px solid var(--line); }
+.pricing-faq details:last-child { border-bottom: 1px solid var(--line); }
+.pricing-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; cursor: pointer; font-size: var(--type-16); font-weight: 700; list-style: none; }
+.pricing-faq summary::-webkit-details-marker { display: none; }
+.pricing-faq details[open] summary svg { transform: rotate(180deg); }
+.pricing-faq summary svg { flex: none; transition: transform var(--duration-control) ease; }
+.pricing-faq details p { max-width: 760px; margin: 0 0 20px; color: var(--ink-soft); font-size: var(--type-14); line-height: 1.6; }
+@media (max-width: 900px) { .pricing-notes { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .pricing-faq { margin-top: 56px; } .pricing-calculator { padding: 24px 20px; } .calculator-summary { margin-top: 20px; } .partnership li { align-items: flex-start; flex-direction: column; gap: 4px; } .partnership li strong { text-align: left; } }
+@media (prefers-reduced-motion: reduce) { .pricing-card, .pricing-card:hover { transform: none; transition: none; } }
+
 /* Fluid Caeli-inspired shells. Gutters belong to the page, never to a capped wrapper. */
 .site-header.page-wrap {
   position: sticky;
