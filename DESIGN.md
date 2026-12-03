@@ -62,6 +62,7 @@ The assistant is a local overlay informed by the supplied observations and a liv
 | Metric group | Stock, enquiry, appointment and task summaries | Use tabular numerals; label values and avoid unsupported calculations |
 | Dashboard panel and chart frame | Performance, activity and related record groups | Thin border, restrained radius, chart summary text and readable labels |
 | Data list/table | Vehicle inventory, customer enquiries, tasks and related records | Aligned columns, local horizontal scrolling or responsive summaries, labelled status and actions |
+| CSV import workflow | Manager-only file choice, column mapping, server preview, explicit commit and recent job history | Reuse panel, form field, button, table and semantic status tokens; keep source CSV local and send mapped rows for server validation; announce errors and show per-row reasons; stack mapping and choices on narrow screens |
 | Status badge | Availability, preparation, reservation, lead and service states | Text always accompanies color; use semantic success, warning, error, or information roles |
 | Vehicle thumbnail and avatar | Identify dealership records and assigned people | Decorative visuals use empty alt text; preserve a text label in the record |
 | Activity timeline, alert, toast and empty state | Progress, feedback, errors, loading and absence of records | Announce status where appropriate; actionable recovery links stay keyboard-accessible |

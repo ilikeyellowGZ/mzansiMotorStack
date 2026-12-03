@@ -2823,6 +2823,16 @@ export type Database = {
         Args: { p_token: string }
         Returns: string
       }
+      process_csv_import: {
+        Args: {
+          p_organization_id: string
+          p_import_type: string
+          p_file_name: string
+          p_rows: Json
+          p_commit?: boolean
+        }
+        Returns: Json
+      }
       is_organization_owner: {
         Args: { p_organization_id: string }
         Returns: boolean

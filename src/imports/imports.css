@@ -1,0 +1,52 @@
+.import-page { display: grid; gap: var(--space-6); }
+.import-page .panel { padding: var(--space-6); }
+.import-intro h2 { margin: var(--space-2) 0 var(--space-3); font-size: var(--type-24); letter-spacing: -0.04em; }
+.import-intro > p, .import-mapping > p, .import-history > p { max-width: 70ch; margin: 0; color: var(--color-text-muted); font-size: var(--type-14); line-height: 1.6; }
+.import-privacy { display: flex; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-5); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-info-surface); color: var(--color-info-text); font-size: var(--type-14); line-height: 1.45; }
+.import-privacy svg { flex: none; margin-top: 2px; }
+.import-type-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin-top: var(--space-5); }
+.import-type { display: grid; gap: var(--space-1); min-height: 76px; padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-text-primary); text-align: left; cursor: pointer; transition: border-color var(--duration-control), background var(--duration-control); }
+.import-type:hover { border-color: var(--color-focus); }
+.import-type.selected { border-color: var(--color-focus); background: var(--color-info-surface); }
+.import-type:disabled, .import-file-input:has(input:disabled) { opacity: 0.55; cursor: not-allowed; }
+.import-type b { font-size: var(--type-14); }
+.import-type small { color: var(--color-text-muted); font-size: var(--type-12); line-height: 1.4; }
+.import-type:focus-visible, .import-file-input:focus-within, .import-mapping-field select:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.import-file-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-5); }
+.import-file-input { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); max-width: 100%; min-height: 44px; padding: var(--space-2) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-action); background: var(--color-surface); color: var(--color-text-primary); cursor: pointer; font-size: var(--type-14); font-weight: 700; }
+.import-file-input span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.import-file-input input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.import-help { margin: var(--space-3) 0 0; color: var(--color-text-muted); font-size: var(--type-12); line-height: 1.5; }
+.import-count { color: var(--color-text-muted); font-size: var(--type-14); font-variant-numeric: tabular-nums; }
+.import-mapping-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-5); }
+.import-mapping-field { display: grid; gap: var(--space-2); min-width: 0; color: var(--color-text-primary); font-size: var(--type-14); font-weight: 700; }
+.import-mapping-field select { width: 100%; min-height: 44px; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-text-primary); }
+.import-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-5); }
+.import-actions p { margin: 0; color: var(--color-text-muted); font-size: var(--type-14); line-height: 1.5; }
+.import-actions .button { min-height: 44px; }
+.import-error { padding: var(--space-4); border: 1px solid var(--color-error); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-error); font-size: var(--type-14); }
+.import-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); margin: var(--space-5) 0; }
+.import-summary span { display: grid; gap: var(--space-1); padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-control); color: var(--color-text-muted); font-size: var(--type-12); }
+.import-summary b { color: var(--color-text-primary); font-size: var(--type-24); font-variant-numeric: tabular-nums; }
+.import-review-list { max-height: 500px; overflow: auto; border: 1px solid var(--color-border); border-radius: var(--radius-control); }
+.import-review-list table { width: 100%; border-collapse: collapse; min-width: 620px; text-align: left; font-size: var(--type-14); }
+.import-review-list th, .import-review-list td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border); vertical-align: top; }
+.import-review-list th { position: sticky; top: 0; background: var(--color-canvas); color: var(--color-text-muted); font-size: var(--type-12); font-weight: 700; }
+.import-review-list tr:last-child td { border-bottom: 0; }
+.import-review-list td:first-child { font-variant-numeric: tabular-nums; }
+.import-history td:first-child { display: flex; align-items: center; gap: var(--space-2); }
+.import-status { display: inline-block; padding: var(--space-1) var(--space-2); border-radius: var(--radius-action); background: var(--color-info-surface); color: var(--color-info-text); font-size: var(--type-12); font-weight: 700; }
+.import-status-imported, .import-status-valid { background: var(--color-success-surface); color: var(--color-success-text); }
+.import-status-duplicate { background: var(--color-warning-surface); color: var(--color-warning-text); }
+.import-status-invalid { background: var(--color-surface); color: var(--color-error); border: 1px solid var(--color-error); }
+.import-state { padding: var(--space-6); }
+.import-state h2 { margin: 0 0 var(--space-3); font-size: var(--type-20); }
+.import-state p { margin: 0; color: var(--color-text-muted); font-size: var(--type-14); }
+@media (max-width: 640px) {
+  .import-page .panel { padding: var(--space-4); }
+  .import-type-grid { grid-template-columns: 1fr; }
+  .import-type { min-height: 60px; }
+  .import-mapping-grid { grid-template-columns: 1fr; }
+  .import-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .import-file-row > * { width: 100%; }
+}

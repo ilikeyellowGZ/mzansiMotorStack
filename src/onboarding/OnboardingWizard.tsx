@@ -1225,11 +1225,12 @@ export function OnboardingWizard({
             </div>
           )}
           <div className="setup-info-card">
-            <b>Supported records and secure uploads</b>
+            <b>Supported CSV records</b>
             <span>
-              Import previews, field mapping, validation and duplicate review
-              happen after your account is created. Secure file upload is not
-              enabled until the storage service is configured.
+              After your account is created, owners and managers can import
+              supported CSV records with field mapping, validation and duplicate
+              review. The CSV stays in your browser; mapped rows are sent for
+              server validation. Other secure file uploads are not yet enabled.
             </span>
           </div>
           <StepNavigation

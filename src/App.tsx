@@ -11,6 +11,7 @@ import {
   CircleHelp,
   Command,
   Gauge,
+  FileSpreadsheet,
   LayoutDashboard,
   LockKeyhole,
   Menu,
@@ -32,6 +33,7 @@ import {
   useLocation,
 } from "react-router-dom";
 const OnboardingWizard = lazy(() => import("./onboarding/OnboardingWizard").then(module => ({ default: module.OnboardingWizard })));
+const ImportPage = lazy(() => import("./imports/ImportPage").then(module => ({ default: module.ImportPage })));
 import { appMode, supabase } from "./lib/config";
 import { formatMoney, marketingPlans, performancePartnership, type MarketingPlanCode } from "./lib/onboarding";
 import { AcceptInvitePage, AccountPage, ClerkLogoutButton, ClerkProtected, ClerkSignInPage, ClerkSignUpPage, InviteStaffPage } from "./auth/ClerkAuth";
@@ -731,7 +733,7 @@ function PrivacyNotice() {
         </div>
         <section className="legal-sections" aria-label="Privacy details">
           <article><h2>Why information is used</h2><p>Account and dealership details are used to set up access, manage the selected workspace, record service requests and support billing. Vehicle, lead and task records are used for the dealership workflows chosen by its team. Marketing email is a separate opt-in during onboarding.</p></article>
-          <article><h2>Assistant conversations</h2><p>When connected, the assistant sends your recent messages, approved product information and limited saved setup choices to Groq to answer your question. Anonymous chat stays in this browser session. Signed-in chat expires after 30 days; reviewed contact requests expire after 90 days. Expired records are removed by the assistant server when it receives requests. Please do not enter passwords, verification codes, banking details or identity documents in chat.</p></article>
+          <article><h2>Assistant conversations</h2><p>When connected, the assistant sends your recent messages, approved product information and limited saved setup choices to OpenRouter and its selected model provider to answer your question. Anonymous chat stays in this browser session. Signed-in chat expires after 30 days; reviewed contact requests expire after 90 days. Expired records are removed by the assistant server when it receives requests. Please do not enter passwords, verification codes, banking details or identity documents in chat.</p></article>
           <article><h2>Your choices and requests</h2><p>Account details can be reviewed in the account area when sign-in is configured. Requests to access, correct or delete personal information, and objections to processing, need a published operator contact before launch. South Africa’s <a href="https://inforegulator.org.za/" target="_blank" rel="noreferrer">Information Regulator</a> explains the rights available under POPIA.</p></article>
           <article><h2>Before this notice is final</h2><p>The responsible operator’s legal name and contact details, exact provider locations, retention periods, security and deletion procedures, and any analytics or marketing services must be confirmed and published. No production consent version should be marked approved until that review is complete.</p></article>
         </section>
@@ -837,6 +839,7 @@ const navItems = [
   { to: "/app/stock", label: "Stock", icon: CarFront },
   { to: "/app/leads", label: "Leads", icon: UsersRound },
   { to: "/app/tasks", label: "My day", icon: Check },
+  { to: "/app/imports", label: "Imports", icon: FileSpreadsheet },
 ];
 
 type OnboardingRequestSummary = {
@@ -942,6 +945,10 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
       title: "Your day",
       sub: "The work you have lined up for today.",
     },
+    "/app/imports": {
+      title: "Import records",
+      sub: "Move your dealership data into the workspace with a reviewed CSV import.",
+    },
     "/app/components": {
       title: "Component gallery",
       sub: "Reusable controls and states used across the workspace.",
@@ -978,7 +985,7 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
         </div>
         <div className="sidebar-label">WORKSPACE</div>
         <nav className="app-nav" aria-label="Workspace navigation">
-          {navItems.map((item) => (
+          {navItems.filter(item => !isPreview || item.to !== "/app/imports").map((item) => (
             <NavLink
               key={item.to}
               to={isPreview ? item.to.replace("/app", "/demo") : item.to}
@@ -1103,6 +1110,7 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
           </div>
           {isPreview ? (normalizedPath === "/app" ? <Overview /> : normalizedPath === "/app/stock" ? <StockPage search={search} /> : normalizedPath === "/app/leads" ? <LeadsPage search={search} /> : normalizedPath === "/app/components" ? <ComponentGallery /> : <TasksPage search={search} />)
             : normalizedPath === "/app" ? <ProductionWorkspaceHome workspace={activeWorkspace} request={requestSummary} services={serviceRequests} appointmentStatus={appointmentStatus} loading={liveLoading} />
+              : normalizedPath === "/app/imports" ? <ImportPage />
               : <ProductionModuleEmpty title={page.title} workspace={activeWorkspace} />}
           </div>
         </div>
@@ -1139,7 +1147,7 @@ function ProductionWorkspaceHome({ workspace, request, services, appointmentStat
       {request && <div className="live-plan-summary"><div><small>REQUESTED PLAN</small><b>{planName} · {request.billing_interval === "annual" ? "Annual upfront" : "Monthly"}</b></div><div><small>PROPOSED SUBSCRIPTION</small><b>{formatCurrencyMinor(request.subscription_amount_minor)}{request.billing_interval === "monthly" ? " / month" : " / year"}</b></div><div><small>SETUP SERVICE</small><b>{formatCurrencyMinor(request.setup_fee_minor)}{request.setup_installments === 3 ? " · 3 instalments" : ""}</b></div></div>}
       {request?.tax_status === "configuration_required" && <p className="quote-pending">VAT treatment is still being configured, so the displayed prices are not a final payable quote.</p>}
     </section>
-    <section className="panel production-checklist"><div className="panel-header"><div><span className="panel-kicker">A GOOD PLACE TO BEGIN</span><h2>Your first steps</h2></div><span className="tasks-counter">Ready after activation</span></div><div className="production-todo-list"><ProductionTodo title="Add or import vehicles" detail="Supported CSV upload and duplicate review will be available after setup." /><ProductionTodo title="Capture your first customer enquiry" detail="Your lead workspace opens when the subscription is active." /><ProductionTodo title="Assign a customer follow-up" detail="Keep the next action visible for your team." /><ProductionTodo title="Invite your staff" detail="Team members join this dealership through an invitation." /><ProductionTodo title="Complete your selected service brief" detail="Website and social work needs an agreed scope and customer approval." /></div><Button to="/app/team" variant="outline">Manage team access <ArrowRight size={15} /></Button><p className="app-disclaimer">These are setup reminders. No demo records are shown in a production company workspace.</p></section>
+    <section className="panel production-checklist"><div className="panel-header"><div><span className="panel-kicker">A GOOD PLACE TO BEGIN</span><h2>Your first steps</h2></div><span className="tasks-counter">Ready after activation</span></div><div className="production-todo-list"><ProductionTodo title="Add or import vehicles" detail="Owners and managers can now import supported CSV files with duplicate review." /><ProductionTodo title="Capture your first customer enquiry" detail="Your lead workspace opens when the subscription is active." /><ProductionTodo title="Assign a customer follow-up" detail="Keep the next action visible for your team." /><ProductionTodo title="Invite your staff" detail="Team members join this dealership through an invitation." /><ProductionTodo title="Complete your selected service brief" detail="Website and social work needs an agreed scope and customer approval." /></div><Button to="/app/imports" variant="outline">Import records <ArrowRight size={15} /></Button><Button to="/app/team" variant="outline">Manage team access <ArrowRight size={15} /></Button><p className="app-disclaimer">These are setup reminders. No demo records are shown in a production company workspace.</p></section>
     {(appointmentStatus || services.length > 0) && <section className="panel service-progress-panel"><div className="panel-header"><div><span className="panel-kicker">ASSISTANCE AND OPTIONAL SERVICES</span><h2>Setup progress</h2></div></div>{appointmentStatus && <div className="service-progress-row"><span className="progress-step-icon"><Clock3 size={14} /></span><span><b>Meeting request</b><small>{appointmentStatus === "confirmed" ? "Appointment confirmed" : "Appointment requested · confirmation pending"}</small></span></div>}{services.map(service => <div className="service-progress-row" key={service.service_code}><span className="progress-step-icon"><Clock3 size={14} /></span><span><b>{serviceLabel[service.service_code] ?? service.service_code}</b><small>{service.status.replaceAll("_", " ")} · work does not begin until activation and scope approval</small></span></div>)}<div className="service-progress-row"><span className="progress-step-icon"><LockKeyhole size={14} /></span><span><b>Secure data upload</b><small>Not enabled yet · upload opens after storage setup</small></span></div></section>}
   </>;
 }
@@ -1524,6 +1532,7 @@ export default function App() {
       <Route path="/app/stock" element={<WorkspaceRoute workspace={workspace} />} />
       <Route path="/app/leads" element={<WorkspaceRoute workspace={workspace} />} />
       <Route path="/app/tasks" element={<WorkspaceRoute workspace={workspace} />} />
+      <Route path="/app/imports" element={<WorkspaceRoute workspace={workspace} />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     <AssistantHost />

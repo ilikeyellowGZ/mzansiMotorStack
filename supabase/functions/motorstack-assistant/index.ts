@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createSupabaseServerClient, corsHeaders, verifiedClerkUser } from "../_shared/clerk.ts";
-import { groqChatRequest, parseGroqChatCompletion } from "../_shared/groqChat.ts";
+import { openRouterChatRequest, parseOpenRouterChatCompletion } from "../_shared/openRouterChat.ts";
 import { getSetupFee, planDetails, recommendPlan } from "../_shared/productCatalog.ts";
 
 type ChatMessage = { role: "user" | "assistant"; text: string };
@@ -163,8 +163,8 @@ async function saveSetupChoices(admin: ReturnType<typeof createSupabaseServerCli
 async function chat(admin: ReturnType<typeof createSupabaseServerClient>, req: Request, body: Record<string, unknown>, headers: HeadersInit) {
   const messages = validateHistory(body.messages);
   if (!await limit(admin, req, "chat", 30)) return reply({ error: "You have reached the chat limit for now. Please try again later." }, 429, headers);
-  const model = Deno.env.get("GROQ_MODEL");
-  const apiKey = Deno.env.get("GROQ_API_KEY");
+  const model = Deno.env.get("OPENROUTER_MODEL");
+  const apiKey = Deno.env.get("OPENROUTER_API_KEY");
   if (!model || !apiKey) return reply({ error: "AI chat is not connected yet. You can still use pricing and the setup guide." }, 503, headers);
   const path = typeof body.path === "string" && allowedPaths.has(body.path) ? body.path : "/";
   const context = await onboardingContext(admin, req);
@@ -174,17 +174,17 @@ async function chat(admin: ReturnType<typeof createSupabaseServerClient>, req: R
   const timeout = setTimeout(() => controller.abort(), 15000);
   req.signal.addEventListener("abort", () => controller.abort(), { once: true });
   try {
-    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST", signal: controller.signal,
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify(groqChatRequest(model, instructions, messages)),
+      body: JSON.stringify(openRouterChatRequest(model, instructions, messages)),
     });
-    if (response.status === 400 || response.status === 404) return reply({ error: "Groq rejected the assistant request. Ask the site administrator to check GROQ_MODEL and model access." }, 503, headers);
-    if (response.status === 401 || response.status === 403) return reply({ error: "The Groq connection needs administrator attention. Please use the pricing or setup pages for now." }, 503, headers);
+    if (response.status === 400 || response.status === 404) return reply({ error: "OpenRouter rejected the assistant request. Ask the site administrator to check OPENROUTER_MODEL and structured output support." }, 503, headers);
+    if (response.status === 401 || response.status === 402 || response.status === 403) return reply({ error: "The OpenRouter connection needs administrator attention. Please use the pricing or setup pages for now." }, 503, headers);
     if (response.status === 429) return reply({ error: "The AI service is busy. Please retry shortly." }, 429, headers);
     if (!response.ok) return reply({ error: "The AI service is unavailable right now. Please retry or use the setup guide." }, 502, headers);
     const payload = await response.json();
-    const result = parseGroqChatCompletion(payload);
+    const result = parseOpenRouterChatCompletion(payload);
     const sourceIds: SourceId[] = result.source_ids.filter((id): id is SourceId => Object.hasOwn(sources, id)).slice(0, 3);
     const teamSize = confirmedTeamSize(messages, context);
     const managedService = result.managed_service === true && confirmedManagedInterest(messages);

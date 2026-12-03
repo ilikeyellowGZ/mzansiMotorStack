@@ -19,5 +19,5 @@ The full per-field contract is in the checked-in SQL migrations and generated [T
 - Customer email/SMS/WhatsApp marketing consent is recorded separately from permission to respond to a sales enquiry.
 - Storage buckets are private. Object names begin with the dealership UUID, and Storage policies verify membership in that organization.
 - Subscription and charge records are readable by organization members but are not writable by browser roles. Provider events and pricing configuration have no browser table access.
-- Imports may contain personal data. The application must purge staged rows after its retention period.
-- The live schema is a foundation; the corresponding inventory, sales, import, service, and billing screens and server workflows are still under implementation.
+- CSV import previews are transient RPC inputs; the source file is not uploaded and no `import_job_rows` are staged by this workflow. Import jobs retain file names and counts. Any future workflow that stages personal data in `import_job_rows` must purge it after its retention period.
+- The live schema is a foundation; inventory, sales, service, and billing screens and server workflows are still under implementation. CSV data imports are implemented locally but require deployment and database verification.
