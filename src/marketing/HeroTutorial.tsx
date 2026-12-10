@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { Pause, Play } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 const videoSource = "/marketing/dealership-walkthrough.mp4";
 
@@ -13,6 +14,7 @@ const steps = [
 
 export function HeroTutorial() {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -24,7 +26,7 @@ export function HeroTutorial() {
 
       observer.disconnect();
       if (!reducedMotion.matches) {
-        // The native Play control remains available when autoplay is blocked.
+        // Visitors can start playback if their browser blocks autoplay.
         void video.play().catch(() => {});
       }
     }, { threshold: 0.2 });
@@ -40,10 +42,22 @@ export function HeroTutorial() {
     };
   }, []);
 
+  function togglePlayback() {
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (video.paused) {
+      void video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  }
+
   return (
     <figure className="marketing-tutorial">
       <video
         ref={videoRef}
+        id="marketing-tutorial-video"
         className="marketing-tutorial-video"
         width={960}
         height={600}
@@ -52,7 +66,8 @@ export function HeroTutorial() {
         muted
         loop
         playsInline
-        controls
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
         aria-labelledby="marketing-tutorial-title"
         aria-describedby="marketing-tutorial-summary"
       >
@@ -61,8 +76,19 @@ export function HeroTutorial() {
       </video>
       <figcaption>
         <div className="marketing-tutorial-caption">
-          <strong id="marketing-tutorial-title">From ad click to test drive</strong>
-          <span id="marketing-tutorial-summary">30 sec · Silent · Sample data</span>
+          <button
+            type="button"
+            className="marketing-tutorial-toggle"
+            aria-controls="marketing-tutorial-video"
+            aria-label={playing ? "Pause walkthrough" : "Play walkthrough"}
+            onClick={togglePlayback}
+          >
+            {playing ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
+          </button>
+          <div>
+            <strong id="marketing-tutorial-title">From ad click to test drive</strong>
+            <span id="marketing-tutorial-summary">30 sec · Silent · Sample data</span>
+          </div>
         </div>
         <details className="marketing-tutorial-transcript">
           <summary>Read the walkthrough</summary>

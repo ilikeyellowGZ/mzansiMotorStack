@@ -229,7 +229,7 @@ function setupStoryboard({ clicks, chapterLength }) {
 
     for (const element of reveals[index]) {
       if (element.dataset.until) {
-        element.style.opacity = 1 - easeOut((seconds - Number(element.dataset.until)) / 0.18);
+        element.style.opacity = Number(seconds < Number(element.dataset.until));
       } else {
         const reveal = easeOut((seconds - Number(element.dataset.from)) / 0.28);
         element.style.opacity = reveal;

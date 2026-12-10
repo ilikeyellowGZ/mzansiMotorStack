@@ -10,7 +10,9 @@ The [Gradia reference](https://gradia.framer.website/) informs the centered two-
 
 Pricing, the setup tutorial, and legal pages reuse the homepage navigation, footer, backdrop, and content measure. Their introductions and cards use the same type and colour tokens. Account pages use the wordmark and backdrop with a 24px content card. Onboarding uses the same pine section treatment and quieter rounded panels for forms. CRM headers, actions, and status pills carry the public geometry into the workspace, with 16px panels and a smaller heading scale for data-heavy pages.
 
-The homepage walkthrough replaces the standalone hero previews with a centered video 24px below the actions. Its 16:10 frame uses the public card radius, pine backdrop, lime highlights and readable sample metrics. Playback loops inline and silently once the player enters view. Native playback controls and a text walkthrough provide access to each step. Reduced-motion visitors start on the poster and can choose to play.
+The homepage walkthrough replaces the standalone hero previews with a centered video 24px below the actions. Its 16:10 frame uses the public card radius, pine backdrop, lime highlights and readable sample metrics. Playback loops inline and silently once the player enters view. A play and pause button sits below the frame so it stays clear of the metrics. A text walkthrough describes each step. Reduced-motion visitors start on the poster and can choose to play.
+
+The homepage shows the assistant launcher on its own. On phones it sits at the bottom right to keep the walkthrough’s primary playback control accessible on the left.
 
 ## 2. Color
 
