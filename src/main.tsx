@@ -11,6 +11,7 @@ import App from "./App";
 import { clerkPublishableKey, hasClerkConfig } from "./lib/config";
 import { ClerkSupabaseBridge } from "./auth/ClerkAuth";
 import "./styles.css";
+import "./brand/brand.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

@@ -70,7 +70,7 @@ import { chromium } from "playwright-core";
       await route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify({
         text: "The plan details are on our pricing page.",
         sources: [{ title: "Plans and pricing", href: "/pricing" }],
-        plan: { code: "essentials", name: "Essentials", monthly: 84900, annual: 916920, users: "Up to 3", ai: "Not included", website: "Optional quoted add-on", social: "Optional quoted add-on", support: "Standard support", reason: "Lowest-priced published plan that supports 3 staff.", href: "/pricing" },
+        plan: { code: "growth", name: "Growth", monthly: 150000, annual: 1620000, users: "Up to 5", ai: "Allowance to be confirmed before checkout", website: "Optional quoted add-on", social: "Optional quoted add-on", support: "Priority support", reason: "Lowest-priced published plan that supports 3 staff.", href: "/pricing" },
         setupFees: asksSetupPrice ? [{ code: "essentials", name: "Essentials", onlineMinor: 149900 }] : null,
         handoff: false,
       }) });
@@ -84,7 +84,7 @@ import { chromium } from "playwright-core";
   await page.getByRole("textbox", { name: "Ask MotorStack Assistant" }).fill("We have 3 staff");
   await page.getByRole("button", { name: "Send message" }).click();
   await page.getByRole("link", { name: "Plans and pricing" }).waitFor();
-  assert(await page.getByText(/R\s*849,00/).isVisible(), "verified plan card not rendered");
+  assert(await page.getByText(/R\s*1\s*500,00/).isVisible(), "verified plan card not rendered");
   await page.getByRole("textbox", { name: "Ask MotorStack Assistant" }).fill("Is there a cheaper option?");
   await page.getByRole("button", { name: "Send message" }).click();
   await page.waitForTimeout(300);

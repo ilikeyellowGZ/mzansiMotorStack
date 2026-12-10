@@ -2,7 +2,15 @@
 
 ## 1. Product direction
 
-An operations workspace and public site for independent South African dealerships. Translate Caeli Énergie's live visual language into MzansiMotorStack: an inset, shallow outlined header with a separate action block; oversized, heavy uppercase display typography; generous editorial spacing; quiet borders; and simple directional actions. The product retains its supplied logo, dealership content, existing functionality, warm paper and white surfaces, pine and lime interface colors, and gold confined to its established supporting role. CRM views use the same typographic character at a practical scale. The contract uses the supplied brief and runtime inspection of the live homepage at 390, 768, 1366 and 1920px.
+An operations workspace and public site for independent South African dealerships. The landing page sets the visual direction for the product. Use the supplied wordmark, warm paper and white surfaces, pine and lime actions, sentence-case typography, quiet borders and rounded controls.
+
+### Public site and workspace
+
+The [Gradia reference](https://gradia.framer.website/) informs the centered two-line headline, softly textured backdrop, image-led feature grid and quiet FAQ. Use the MzansiMotorStack palette, wordmark and original dealership imagery. Keep the homepage centered within a 1,200px content measure with a full-width backdrop, a 42–68px sentence-case display scale, 16–20px body type, and pill-shaped public actions. The hero uses mint and amber atmospheric accents, and the setup section uses pine with high-contrast text. Vehicle ad and CRM previews carry explicit sample labels. The feature cards stack on narrow screens, and the existing public menu provides access to the CRM, car ads, setup and pricing. Use the existing focus and feedback tokens, with native disclosure controls for FAQs.
+
+Pricing, the setup tutorial, and legal pages reuse the homepage navigation, footer, backdrop, and content measure. Their introductions and cards use the same type and colour tokens. Account pages use the wordmark and backdrop with a 24px content card. Onboarding uses the same pine section treatment and quieter rounded panels for forms. CRM headers, actions, and status pills carry the public geometry into the workspace, with 16px panels and a smaller heading scale for data-heavy pages.
+
+The homepage walkthrough replaces the standalone hero previews with a centered video 24px below the actions. Its 16:10 frame uses the public card radius, pine backdrop, lime highlights and readable sample metrics. Playback loops inline and silently once the player enters view. Native playback controls and a text walkthrough provide access to each step. Reduced-motion visitors start on the poster and can choose to play.
 
 ## 2. Color
 
@@ -25,21 +33,19 @@ Additional semantic text and focus aliases reuse values already present in the i
 
 ## 3. Typography and spacing
 
-Altform is declared by the reference but no Altform files are present in the project. Use **DM Sans** as the available geometric-grotesque substitute, loaded as a variable web font across weights 400–1000. Keep the substitution explicit until licensed Altform files are supplied. Interface text remains sentence case; reserve uppercase for public display headlines, eyebrows, and selected compact metadata. Use tabular numerals for prices, totals, dates, and metrics.
+Use the **DM Sans** variable web font across weights 400–1000. Page titles and body text use sentence case. Reserve uppercase for selected compact metadata. Use tabular numerals for prices, totals, dates, and metrics.
 
-The responsive expressive scale: hero display 64–133px through typical desktop sizes, growing to 200px on wide screens; section display 44–81px, growing to 112px on wide screens. Display line height is 0.94–1.05 with tight tracking, 900 weight and uppercase treatment. Working titles are 28–40px; section headings 18–24px; body and controls 14–16px with 1.45–1.6 line-height. Small metadata uses 12–14px. Reference desktop anchors at about 1363px are 132.5px / 124.6px for the hero, 80.5px / 80.5px for large sections, and 15.1px / 18.9px, 700 weight for navigation. On screens wider than 1200px, the public hero headline spans the fluid grid, while the preview sits beneath it and the supporting copy occupies opposing tracks. On screens wider than 2200px, feature cards use their width for two text tracks rather than leaving an oversized empty field.
+Public display titles scale from 34px on narrow phones to 68px on desktop. Section headings range from 34px to 55px. Workspace titles range from 32px to 48px. Use tight tracking on display titles, 14–16px for body copy and controls, and 12–14px for compact metadata.
 
-Spacing uses a 4px base: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96, 128, and 160px. The shared `--page-gutter` is `clamp(1rem, 2vw, 4rem)`; public section spacing is 80–160px desktop. CRM content uses 24–40px section spacing and 20–32px panel padding. The reference header uses 14px top offset, 28px horizontal inset, 57px panels and CTA, 9–10px gap, and 5px CTA radius, scaled down responsively. Keep controls at least 40px, touch controls at least 44px, and use a 4–6px radius for navigation and main actions. Existing layout breakpoints are 400, 420, 560, 640, 760, 900, 1000, 1150, 1200, and 1440px.
+Spacing uses a 4px base. The shared `--page-gutter` is `clamp(1rem, 2vw, 4rem)`. Public sections use 64–112px between major blocks. CRM content uses 24–40px section spacing and 20–32px panel padding. Use 44px targets for public actions and touch controls, pill-shaped navigation and actions, and 16px corners for CRM panels.
 
-**Fluid width contract:** page wrappers, the public header, sections, footer, CRM header and CRM content use the available parent width with no page-wide maximum. Gutters are applied once at each shell boundary. Grids use fractional tracks and `minmax(0, 1fr)` where content must shrink. Dense tables scroll inside their panels. Local text measures and the onboarding form may remain capped for reading comfort; they do not cap a whole page or working region. At 1920, 2560, 3440 and 3840px, the public and workspace headers and content continue to widen.
-
-**Live reference observations:** At 1366px, Caeli's loaded hero H1 computed to Altform 900, 132.806px, 124.837px line height and -2px tracking. At 390px it computed to 52px, 47.84px line height and -1px tracking. Its header measured 57px high with a 14px top offset at 1366px, and 52px with a 10px offset at 390px. The header slides out when scrolling down. MzansiMotorStack keeps those geometric anchors, shows the public header again on upward scroll, and uses its own palette, logo and dashboard preview.
+Public content uses the same 1,200px measure across routes. The workspace header and content widen with the viewport. Gutters apply once at each shell boundary. Grids use fractional tracks and `minmax(0, 1fr)` where content must shrink. Dense tables scroll inside their panels.
 
 ## 4. Logo and motion
 
 - `public/brand/mzansi-road-mark.png`: compact identity for application navigation and tight spaces. On dark surfaces, place the unmodified artwork on a small white tile for contrast.
 - `public/brand/mzansi-motorstack-wordmark.png`: public headers and light authentication/onboarding areas with enough width. Keep its transparent background and original colors; do not apply filters or recolor it.
-- Meaningful brand links have the accessible name `MzansiMotorStack home`. The contained image has empty alt text because the link already supplies that name.
+- Brand links use the accessible name `MzansiMotorStack home` or `MzansiMotorStack workspace`, according to the destination. The contained image has empty alt text.
 - Control feedback uses 140ms. Surface transitions use about 220ms. Prefer opacity and transform for infrequent screen entry; color and border transitions communicate control feedback. Do not animate data, use looping logo motion, or add movement to frequent actions. Gate hover movement to hover-capable fine pointers.
 - Under `prefers-reduced-motion`, keep interface state and feedback while reducing movement. Do not rely on animation to communicate loading, validation, route, or completion.
 
@@ -51,9 +57,9 @@ The assistant is a local overlay informed by the supplied observations and a liv
 
 | Component/pattern | Use | States and accessibility |
 |---|---|---|
-| Public inset header | Brand lockup, public anchors, preview/login utilities and separated primary CTA | 57px desktop panels, 14/28px inset, narrow gap; responsive menu; focus-visible and keyboard access |
-| Public page navigation | Shared links to product sections, pricing, tutorial, privacy notice and service terms | Desktop links, mobile menu with expanded state and close-on-navigation, current page state where practical |
-| Pricing plan card and billing choice | Compare the three plans using the onboarding price source | Monthly/annual selected state, readable ZAR totals, setup and tax caveats, keyboard-accessible selection and CTA |
+| Public inset header | Brand lockup, public anchors, preview/login utilities and separate primary action | Rounded 57px desktop panel, responsive menu, focus-visible and keyboard access |
+| Public page navigation | Product sections and pricing, with tutorial and legal links in the mobile menu and footer | Expanded state, close-on-navigation, current pricing state |
+| Pricing plan and estimate | Compare the three managed marketing plans and adjust the media budget | Selected package, readable ZAR totals, setup and tax caveats, keyboard-accessible controls |
 | Workspace header and navigation | Workspace identity, grouped available destinations, search and account actions | Current, hover, focus, mobile drawer; labelled nav, `aria-current`, keyboard operation |
 | Brand lockup | Road mark in compact slots, full wordmark on light surfaces with room | Preserve source art; use meaningful link labels and sufficient contrast |
 | Buttons and icon buttons | Primary, secondary, quiet, outline, and icon actions | Default, hover, pressed, focus-visible, disabled, loading; native button/link semantics and 40/44px targets |
@@ -70,7 +76,7 @@ The assistant is a local overlay informed by the supplied observations and a liv
 
 The React implementation has no component-library dependency. Existing shared JSX and CSS patterns are reused; the preview component gallery at `/demo/components` demonstrates action, field, status, vehicle, metric/chart, activity/checklist, feedback, disabled, empty, alert, loading, permission, menu, tooltip, native dialog, drawer, table, selection and pagination patterns using preview-only examples. The active repository implements public landing, pricing, tutorial and draft legal notice pages, authentication, onboarding, the workspace overview, stock, leads, tasks, and the demo gallery. Pricing draws from `src/lib/onboarding.ts`; legal pages must not imply approval or lift the production signup gate. Customer, deal, finance, service, reports, settings, and calendar routes do not currently exist; do not fabricate those modules or route destinations during visual styling.
 
-The public pricing page adds three managed-marketing cards, a budget estimator, a performance-partnership panel, website add-on disclosure, fair-use notes, and native-details FAQs. These reuse the existing paper/pine/lime surfaces, 5px navigation radius, tabular ZAR numerals, 140ms control feedback, and 220ms surface transitions. Marketing pricing is separate from the legacy CRM-only plan catalogue; `marketingPlans` is the single shared application/function source, with a privileged Supabase configuration snapshot for future server-side invoice and subscription reads.
+The public pricing page includes three managed-marketing cards, a budget estimator, a performance-partnership panel, website add-on disclosure, fair-use notes, and native-details FAQs. It uses the public site surfaces and tabular ZAR prices. The application and billing functions share `marketingPlans` as the pricing source.
 
 ## 6. Responsive behavior and data boundaries
 

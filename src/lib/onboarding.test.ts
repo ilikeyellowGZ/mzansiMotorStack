@@ -18,7 +18,7 @@ describe("onboarding prices", () => {
         ]),
       ),
     ).toEqual({
-      essentials: [84900, 916920, 101880],
+      essentials: [164900, 1780920, 197880],
       growth: [150000, 1620000, 180000],
       managed: [350000, 3780000, 420000],
     });
@@ -51,11 +51,11 @@ describe("onboarding prices", () => {
 
   it("charges the full annual subscription upfront and excludes setup from the saving", () => {
     expect(calculateQuote("essentials", "annual", 149900, "upfront")).toMatchObject({
-      subscriptionDue: 916920,
-      annualTotal: 916920,
-      annualSaving: 101880,
-      dueToday: 1066820,
-      recurringRenewal: 916920,
+      subscriptionDue: 1780920,
+      annualTotal: 1780920,
+      annualSaving: 197880,
+      dueToday: 1930820,
+      recurringRenewal: 1780920,
     });
   });
 });

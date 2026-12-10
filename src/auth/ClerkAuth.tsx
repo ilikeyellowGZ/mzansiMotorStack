@@ -4,6 +4,7 @@ import { SignIn, SignUp, UserProfile, useAuth, useUser, useClerk } from "@clerk/
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { hasClerkConfig, hasSupabaseConfig, setClerkAccessTokenProvider, supabase } from "../lib/config";
 import { safeInternalPath } from "./redirect";
+import { Brand } from "../brand/Brand";
 
 const appearance = {
   variables: {
@@ -42,26 +43,37 @@ export function ClerkSupabaseBridge() {
 }
 
 export function ClerkSetupRequired() {
-  return <main className="auth-config-required"><a className="brand" href="/">mzansi<span className="brand-mid">Motor</span>Stack</a><h1>Sign-in setup is required</h1><p>Add the Clerk publishable key and Supabase project values to the site environment, then reload.</p><code>VITE_CLERK_PUBLISHABLE_KEY</code><code>VITE_SUPABASE_URL</code><code>VITE_SUPABASE_PUBLISHABLE_KEY</code></main>;
+  return (
+    <main className="auth-config-required">
+      <div className="auth-config-card">
+        <Brand />
+        <h1>Sign-in setup is required</h1>
+        <p>Add the Clerk publishable key and Supabase project values to the site environment, then reload.</p>
+        <code>VITE_CLERK_PUBLISHABLE_KEY</code>
+        <code>VITE_SUPABASE_URL</code>
+        <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>
+      </div>
+    </main>
+  );
 }
 
 export function ClerkSignInPage() {
   const [searchParams] = useSearchParams();
   const redirectUrl = safeInternalPath(searchParams.get("redirect_url"));
   if (!hasClerkConfig) return <ClerkSetupRequired />;
-  return <main className="clerk-auth-page"><a className="brand" href="/">mzansi<span className="brand-mid">Motor</span>Stack</a><p className="auth-kicker">WELCOME BACK</p><h1>Sign in to your workspace</h1><p>Pick up where your team left off.</p><SignIn routing="path" path="/login" signUpUrl="/signup" forceRedirectUrl={redirectUrl} fallbackRedirectUrl={redirectUrl} appearance={appearance} /></main>;
+  return <main className="clerk-auth-page"><Brand /><h1>Sign in to your workspace</h1><p>Pick up where your team left off.</p><SignIn routing="path" path="/login" signUpUrl="/signup" forceRedirectUrl={redirectUrl} fallbackRedirectUrl={redirectUrl} appearance={appearance} /></main>;
 }
 
 export function ClerkSignUpPage() {
   const [searchParams] = useSearchParams();
   const redirectUrl = safeInternalPath(searchParams.get("redirect_url"));
   if (!hasClerkConfig) return <ClerkSetupRequired />;
-  return <main className="clerk-auth-page"><a className="brand" href="/">mzansi<span className="brand-mid">Motor</span>Stack</a><p className="auth-kicker">GET STARTED</p><h1>Create your account</h1><p>Verify your email to continue to dealership setup.</p><SignUp routing="path" path="/signup" signInUrl="/login" forceRedirectUrl={redirectUrl} fallbackRedirectUrl={redirectUrl} appearance={appearance} /></main>;
+  return <main className="clerk-auth-page"><Brand /><h1>Create your account</h1><p>Verify your email to continue to dealership setup.</p><SignUp routing="path" path="/signup" signInUrl="/login" forceRedirectUrl={redirectUrl} fallbackRedirectUrl={redirectUrl} appearance={appearance} /></main>;
 }
 
 export function AccountPage() {
   if (!hasClerkConfig) return <ClerkSetupRequired />;
-  return <main className="clerk-account-page"><UserProfile routing="path" path="/account" appearance={appearance} /></main>;
+  return <main className="clerk-account-page"><Brand to="/app" /><UserProfile routing="path" path="/account" appearance={appearance} /></main>;
 }
 
 export function ClerkLogoutButton() {
@@ -113,9 +125,9 @@ function AcceptInvitePageConfigured() {
   }, [isLoaded, isSignedIn, token, user, navigate]);
 
   if (!isLoaded) return <main className="route-loading" role="status">Checking your sign-in…</main>;
-  if (!token) return <main className="clerk-auth-page"><h1>Open your invitation link</h1><p>This link is missing its secure invitation token. Ask the dealership owner to send a new invitation.</p><Link to="/login">Sign in</Link></main>;
-  if (!isSignedIn) return <main className="clerk-auth-page"><a className="brand" href="/">mzansi<span className="brand-mid">Motor</span>Stack</a><p className="auth-kicker">JOIN YOUR DEALERSHIP</p><h1>Accept your invitation</h1><p>Sign in with the invited email address, or create an account to continue.</p><SignIn routing="hash" signUpUrl={`/signup?redirect_url=${encodeURIComponent(`/accept-invite?token=${encodeURIComponent(token)}`)}`} signUpForceRedirectUrl={`/accept-invite?token=${encodeURIComponent(token)}`} fallbackRedirectUrl={`/accept-invite?token=${encodeURIComponent(token)}`} appearance={appearance} /></main>;
-  return <main className="clerk-auth-page"><p className="auth-kicker">JOIN YOUR DEALERSHIP</p><h1>Accept your invitation</h1><p role={error ? "alert" : "status"}>{error || status}</p>{error && <p>Check that you are signed in with the invited verified email. Expired, revoked, and already used links need a new invitation.</p>}<Link to="/account">Manage account</Link></main>;
+  if (!token) return <main className="clerk-auth-page"><Brand /><h1>Open your invitation link</h1><p>This link is missing its secure invitation token. Ask the dealership owner to send a new invitation.</p><Link className="button button-dark" to="/login">Sign in</Link></main>;
+  if (!isSignedIn) return <main className="clerk-auth-page"><Brand /><h1>Accept your invitation</h1><p>Sign in with the invited email address, or create an account to continue.</p><SignIn routing="hash" signUpUrl={`/signup?redirect_url=${encodeURIComponent(`/accept-invite?token=${encodeURIComponent(token)}`)}`} signUpForceRedirectUrl={`/accept-invite?token=${encodeURIComponent(token)}`} fallbackRedirectUrl={`/accept-invite?token=${encodeURIComponent(token)}`} appearance={appearance} /></main>;
+  return <main className="clerk-auth-page"><Brand /><h1>Accept your invitation</h1><p role={error ? "alert" : "status"}>{error || status}</p>{error && <p>Check that you are signed in with the invited verified email. Expired, revoked, and already used links need a new invitation.</p>}<Link className="button button-dark" to="/account">Manage account</Link></main>;
 }
 
 export function InviteStaffPage() {
@@ -199,7 +211,7 @@ export function InviteStaffPage() {
   };
 
   return <main className="clerk-auth-page team-page">
-    <a className="brand" href="/app">mzansi<span className="brand-mid">Motor</span>Stack</a>
+    <Brand to="/app" />
     <p className="auth-kicker">TEAM ACCESS</p><h1>Manage dealership access</h1>
     <p>Only an active owner can issue invitations or suspend a team membership. Invitation links expire after seven days.</p>
     {error && <p className="inline-notice wizard-error" role="alert">{error}</p>}

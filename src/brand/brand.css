@@ -1,0 +1,497 @@
+:root {
+  --brand-measure: 1200px;
+  --brand-card-radius: 24px;
+  --brand-panel-radius: 16px;
+  --brand-pill-radius: 999px;
+  --brand-border: color-mix(in srgb, var(--pine) 12%, transparent);
+  --brand-section-space: clamp(64px, 8vw, 112px);
+  --brand-title-size: clamp(42px, 4.8vw, 68px);
+  --brand-heading-size: clamp(34px, 4.6vw, 55px);
+  --brand-display-tracking: -0.065em;
+  --brand-backdrop:
+    radial-gradient(ellipse at 51% 37%, transparent 10%, var(--paper) 85%),
+    repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--pine) 5%, transparent) 5px 6px),
+    radial-gradient(ellipse at 69% 18%, var(--amber), transparent 54%),
+    radial-gradient(ellipse at 35% 48%, var(--mint), transparent 67%),
+    var(--paper);
+  --brand-dark-surface: radial-gradient(ellipse at 0% 90%, var(--ink), transparent 75%), var(--pine);
+}
+
+.public-site {
+  min-height: 100dvh;
+  background: var(--surface);
+}
+
+.public-site .site-header.page-wrap,
+.public-site .site-footer.page-wrap,
+.public-page-intro .page-wrap,
+.public-site .public-page-content,
+.marketing-wrap,
+.motor-landing .contact-wrap.page-wrap {
+  width: min(100%, calc(var(--brand-measure) + 2 * var(--page-gutter)));
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+}
+
+.public-site .site-header.page-wrap {
+  margin-top: 0;
+  top: var(--space-3);
+}
+
+.public-site .site-header-panel,
+.app-shell .app-sidebar {
+  border-color: var(--brand-border);
+}
+
+.public-site .site-header-panel {
+  border-radius: var(--brand-pill-radius);
+}
+
+.public-site .site-header .site-nav {
+  font-size: var(--type-14);
+  font-weight: 600;
+}
+
+.public-site .header-cta.button {
+  height: 44px;
+  min-height: 44px;
+  align-self: center;
+  border-radius: var(--brand-pill-radius);
+  background: var(--pine);
+  color: var(--surface);
+}
+
+.public-site .header-cta.button:hover,
+.public-site .button-dark:hover,
+.clerk-primary-button:hover {
+  background: var(--ink);
+}
+
+.public-site .public-mobile-nav {
+  border-radius: var(--brand-panel-radius);
+}
+
+.public-site .button,
+.clerk-auth-page .button,
+.wizard-page .button {
+  min-height: 44px;
+  border-radius: var(--brand-pill-radius);
+  font-size: var(--type-14);
+}
+
+.public-site .button svg {
+  flex-shrink: 0;
+}
+
+.public-site .site-footer {
+  min-height: 110px;
+  border-top: 1px solid var(--brand-border);
+}
+
+.public-site .site-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.brand-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--brand-border);
+  border-radius: var(--brand-pill-radius);
+  background: var(--surface);
+  color: var(--pine);
+  font-size: var(--type-14);
+  font-weight: 650;
+}
+
+.marketing-hero h1,
+.public-page-intro h1 {
+  margin: 0;
+  font-size: var(--brand-title-size);
+  font-weight: 750;
+  line-height: 1.02;
+  letter-spacing: var(--brand-display-tracking);
+}
+
+.public-page-intro {
+  margin-top: calc(-1 * var(--header-height));
+  padding-top: calc(var(--header-height) + clamp(64px, 8vw, 108px));
+  padding-bottom: clamp(56px, 7vw, 96px);
+  border-bottom: 1px solid var(--brand-border);
+  background: var(--brand-backdrop);
+  text-align: center;
+}
+
+.public-page-intro h1 {
+  max-width: 780px;
+  margin-inline: auto;
+  text-wrap: balance;
+}
+
+.public-page-intro h1 + p {
+  max-width: 610px;
+  margin: var(--space-4) auto 0;
+  color: var(--ink-soft);
+  font-size: clamp(var(--type-16), 1.6vw, var(--type-20));
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.public-site .public-page-content {
+  min-height: 0;
+  padding-block: clamp(32px, 6vw, 72px) var(--brand-section-space);
+}
+
+.public-page-content > :first-child {
+  margin-top: 0;
+}
+
+.public-site :is(.pricing-card, .pricing-detail, .privacy-cards article, .legal-sections article, .privacy-next, .tutorial-bottom, .contact-form) {
+  border-radius: var(--brand-card-radius);
+  border-color: var(--brand-border);
+}
+
+.public-site :is(.pricing-card-featured, .pricing-calculator, .privacy-next) {
+  background: var(--brand-dark-surface);
+}
+
+.public-site :is(.pricing-detail, .pricing-faq) h2 {
+  font-size: clamp(28px, 3.4vw, 42px);
+  font-weight: 720;
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+  text-transform: none;
+}
+
+.public-site .pricing-grid,
+.public-site .privacy-cards,
+.public-site .legal-sections {
+  gap: var(--space-5);
+}
+
+.public-site .pricing-card-top {
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+
+.public-site .pricing-card h2 {
+  margin: 0;
+  font-size: clamp(var(--type-24), 2.8vw, var(--type-32));
+  font-weight: 720;
+  letter-spacing: -0.045em;
+  text-transform: none;
+}
+
+.public-site .pricing-card {
+  transition: none;
+}
+
+.public-site .pricing-card:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.public-site .pricing-card-featured:hover {
+  box-shadow: var(--shadow-card);
+}
+
+.public-site .pricing-badge {
+  border-radius: var(--brand-pill-radius);
+}
+
+.public-site .pricing-card-description {
+  min-height: 3em;
+}
+
+.public-site .pricing-billing-note {
+  min-height: 0;
+}
+
+.public-site .button-outline {
+  white-space: normal;
+}
+
+.public-site .pricing-detail a.button {
+  margin-top: var(--space-5);
+}
+
+.public-site .calculator-field select {
+  border-color: var(--brand-border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.public-site #calculator,
+.public-site .tutorial-step {
+  scroll-margin-top: var(--space-8);
+}
+
+.public-site .pricing-faq {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+.public-site .pricing-faq summary {
+  padding-inline: var(--space-2);
+}
+
+.public-site .pricing-faq summary:hover {
+  background: var(--paper);
+}
+
+.public-site .pricing-faq summary:focus-visible,
+.public-site .tutorial-contents a:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.public-site .pricing-faq details p {
+  padding-inline: var(--space-2);
+}
+
+.public-site :is(.tutorial-banner, .tutorial-contents, .tutorial-step) {
+  border-radius: var(--brand-panel-radius);
+  border-color: var(--brand-border);
+}
+
+.public-site .tutorial-banner,
+.public-site .tutorial-bottom {
+  background: var(--mint);
+  color: var(--pine);
+}
+
+.public-site .tutorial-step {
+  background: var(--surface);
+}
+
+.public-site .tutorial-contents a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--pine);
+}
+
+.public-site :is(.tutorial-step, .privacy-cards article, .legal-sections article) h2 {
+  font-size: clamp(var(--type-20), 2.2vw, var(--type-24));
+  letter-spacing: -0.035em;
+}
+
+.public-site :is(.tutorial-step, .privacy-cards article, .legal-sections article) p {
+  color: var(--ink-soft);
+  font-size: var(--type-14);
+  line-height: 1.6;
+}
+
+.public-site .privacy-cards article {
+  min-height: 0;
+  padding: clamp(var(--space-5), 3vw, var(--space-8));
+}
+
+.public-site .privacy-icon {
+  background: var(--mint);
+  color: var(--pine);
+}
+
+.public-site .privacy-next {
+  margin-top: var(--space-8);
+  padding: clamp(var(--space-6), 4vw, var(--space-10));
+}
+
+.public-site .privacy-next p {
+  color: var(--mint);
+}
+
+:is(.clerk-auth-page, .auth-config-required, .clerk-account-page, .route-loading) {
+  background: var(--brand-backdrop);
+}
+
+.clerk-auth-page,
+.auth-config-required {
+  min-height: 100dvh;
+}
+
+.clerk-auth-page > h1,
+.auth-config-card > h1,
+.wizard-page .wizard-content h1 {
+  margin: 0;
+  font-size: clamp(30px, 4vw, 48px);
+  font-weight: 750;
+  line-height: 1.05;
+  letter-spacing: -0.055em;
+  text-transform: none;
+  text-wrap: balance;
+}
+
+.clerk-auth-page > .brand,
+.clerk-account-page > .brand {
+  margin-bottom: var(--space-1);
+}
+
+.clerk-account-page {
+  align-content: center;
+  gap: var(--space-5);
+}
+
+.auth-config-card {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  width: min(100%, 560px);
+  padding: clamp(var(--space-5), 5vw, var(--space-12));
+  border: 1px solid var(--brand-border);
+  border-radius: var(--brand-card-radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.auth-config-card p {
+  margin: 0 0 var(--space-2);
+  color: var(--ink-soft);
+  line-height: 1.55;
+}
+
+.auth-config-card code {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.clerk-card {
+  border: 1px solid var(--brand-border);
+  border-radius: var(--brand-card-radius);
+  box-shadow: var(--shadow-card);
+}
+
+.clerk-primary-button {
+  min-height: 44px;
+  border-radius: var(--brand-pill-radius);
+}
+
+.wizard-page .auth-aside {
+  background: var(--brand-dark-surface);
+}
+
+.wizard-page .auth-aside-content h2 {
+  font-weight: 730;
+  letter-spacing: -0.055em;
+  text-transform: none;
+}
+
+.wizard-page .auth-main {
+  background: var(--surface);
+}
+
+.wizard-page :is(.wizard-choice-card, .plan-choice, .setup-info-card, .config-card, .conditional-panel),
+.team-page :is(.team-invite-form, .team-list) {
+  border-radius: var(--brand-panel-radius);
+}
+
+.wizard-page .wizard-choice-card.selected {
+  background: var(--mint);
+}
+
+.app-shell {
+  background: var(--brand-backdrop);
+  background-repeat: no-repeat;
+  background-size: 100% 360px;
+}
+
+.app-shell .app-sidebar {
+  border-radius: var(--brand-pill-radius);
+}
+
+.app-shell :is(.workspace-header-cta, .app-nav-link, .app-add-button, .filter-pill, .searchbox, .button, .task-status, .import-status) {
+  border-radius: var(--brand-pill-radius);
+}
+
+.app-shell .searchbox {
+  border: 1px solid var(--brand-border);
+  background: var(--surface);
+}
+
+.app-shell .searchbox input {
+  min-width: 0;
+  background: transparent;
+}
+
+.app-shell .workspace-header-cta,
+.app-shell .app-add-button {
+  background: var(--pine);
+  color: var(--surface);
+}
+
+.app-shell .workspace-header-cta:hover,
+.app-shell .app-add-button:hover {
+  background: var(--ink);
+}
+
+.app-shell .app-heading h1 {
+  font-size: clamp(32px, 3.6vw, 48px);
+  font-weight: 750;
+  line-height: 1.08;
+  letter-spacing: -0.055em;
+  text-transform: none;
+}
+
+.app-shell :is(.panel, .metric-card, .gallery-panel, .preview-banner, .workspace-state-banner) {
+  border-radius: var(--brand-panel-radius);
+  border-color: var(--brand-border);
+}
+
+.app-shell :is(.preview-banner, .workspace-state-banner) {
+  background: var(--mint);
+  color: var(--pine);
+}
+
+.app-shell .panel-header h2 {
+  font-weight: 720;
+  letter-spacing: -0.035em;
+}
+
+@media (min-width: 901px) and (max-width: 1100px) {
+  .public-site .pricing-card-description {
+    min-height: 4.5em;
+  }
+}
+
+@media (max-width: 900px) {
+  .public-site .pricing-card-description {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .public-site .site-footer {
+    gap: var(--space-2);
+  }
+
+  .public-site .pricing-card h2 {
+    font-size: var(--type-24);
+  }
+
+  .public-site .tutorial-contents a {
+    padding-inline: var(--space-3);
+    border: 1px solid var(--brand-border);
+    border-radius: var(--brand-pill-radius);
+    background: var(--surface);
+    font-size: var(--type-12);
+  }
+
+  .app-shell .app-sidebar {
+    border-radius: 0 var(--brand-panel-radius) var(--brand-panel-radius) 0;
+  }
+
+  .clerk-account-page {
+    align-content: start;
+  }
+}
+
+@media (max-width: 420px) {
+  :root {
+    --brand-title-size: clamp(34px, 10vw, 42px);
+  }
+}

@@ -2,7 +2,7 @@
 // Amounts are ZAR cents. Keep billing changes in this one maintained source.
 export const planDetails = {
   essentials: {
-    name: "Essentials", monthly: 84900, annual: 916920, saving: 101880,
+    name: "Essentials", monthly: 164900, annual: 1780920, saving: 197880,
     users: "Up to 3", maxUsers: 3, ai: "Not included", website: "Optional quoted add-on",
     social: "Optional quoted add-on", support: "Standard support",
   },
@@ -24,8 +24,8 @@ export const planDetails = {
 // separate from the legacy CRM plans above, which remain used by onboarding and billing.
 export const marketingPlans = {
   starter: {
-    name: "Starter", monthly: 199900, videos: 3, presenterStyles: "1 reusable", graphics: 4,
-    campaigns: 1, adMin: 150000, adRecommended: 300000, adMax: 300000,
+    name: "Starter", monthly: 164900, videos: 3, presenterStyles: "1 reusable", graphics: 4,
+    campaigns: 1, adMin: 120000, adRecommended: 300000, adMax: 300000,
     websiteSetup: 249900, websiteRequired: false, minimumMonths: 3,
     description: "A focused marketing engine for smaller dealerships.",
     features: ["3 AI-generated UGC car videos monthly", "1 reusable AI presenter style", "4 social graphics or carousels", "Facebook and Instagram management", "1 managed Meta campaign", "Basic CRM, lead tracking and follow-ups", "Monthly performance report"],

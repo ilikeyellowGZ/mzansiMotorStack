@@ -18,9 +18,7 @@ import {
   MoreHorizontal,
   Plus,
   Search,
-  Settings2,
   ShieldCheck,
-  Sparkles,
   UsersRound,
   X,
 } from "lucide-react";
@@ -31,6 +29,7 @@ import {
   Route,
   Routes,
   useLocation,
+  type LinkProps,
 } from "react-router-dom";
 const OnboardingWizard = lazy(() => import("./onboarding/OnboardingWizard").then(module => ({ default: module.OnboardingWizard })));
 const ImportPage = lazy(() => import("./imports/ImportPage").then(module => ({ default: module.ImportPage })));
@@ -39,49 +38,30 @@ import { formatMoney, marketingPlans, performancePartnership, type MarketingPlan
 import { AcceptInvitePage, AccountPage, ClerkLogoutButton, ClerkProtected, ClerkSignInPage, ClerkSignUpPage, InviteStaffPage } from "./auth/ClerkAuth";
 import { useAuth } from "@clerk/react";
 import { AssistantHost } from "./assistant/AssistantHost";
+import { MarketingContent } from "./marketing/MarketingContent";
+import { Brand } from "./brand/Brand";
 
 type Workspace = { name: string; email: string; branch: string };
 const zarFormatter = new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-function Brand({ light = false, compact = false }: { light?: boolean; compact?: boolean }) {
-  return (
-    <Link
-      className={`brand ${light ? "brand-light" : ""} ${compact ? "brand-compact" : ""}`}
-      to="/"
-      aria-label="MzansiMotorStack home"
-    >
-      {compact ? (
-        <img className="brand-road-mark" src="/brand/mzansi-road-mark.png" alt="" width="32" height="32" />
-      ) : (
-        <img className="brand-wordmark" src="/brand/mzansi-motorstack-wordmark.png" alt="" width="180" height="60" />
-      )}
-    </Link>
-  );
-}
-
 function Button({
-  children,
-  to,
   variant = "primary",
   className = "",
   ...props
 }: {
-  children: React.ReactNode;
-  to?: string;
   variant?: "primary" | "dark" | "light" | "quiet" | "outline";
   className?: string;
-} & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+} & (LinkProps | (React.ButtonHTMLAttributes<HTMLButtonElement> & { to?: never }))) {
   const classes = `button button-${variant} ${className}`;
-  return to ? (
-    <Link to={to} className={classes}>
-      {children}
-    </Link>
-  ) : (
-    <button className={classes} {...props}>
-      {children}
-    </button>
-  );
+  if (props.to !== undefined) return <Link {...props} className={classes} />;
+  return <button {...props} className={classes} />;
 }
+
+const publicSections = [
+  { id: "car-ads", label: "Car ads" },
+  { id: "crm", label: "CRM" },
+  { id: "how-it-works", label: "How it works" },
+];
 
 function PublicHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -111,11 +91,8 @@ function PublicHeader() {
       <div className="site-header-panel">
         <Brand />
         <nav className="site-nav" aria-label="Main navigation">
-          <a href={onHome ? "#platform" : "/#platform"}>Platform</a>
-          <a href={onHome ? "#how-it-works" : "/#how-it-works"}>How it works</a>
+          {publicSections.map(({ id, label }) => <a href={`${onHome ? "" : "/"}#${id}`} key={id}>{label}</a>)}
           <NavLink to="/pricing">Pricing</NavLink>
-          <NavLink to="/privacy">Privacy</NavLink>
-          <NavLink to="/terms">Terms</NavLink>
         </nav>
         <div className="header-utilities">
           <Link to="/demo">Try demo</Link>
@@ -127,8 +104,7 @@ function PublicHeader() {
       </div>
       <Button to="/start" className="header-cta"><span className="header-cta-long">Start your workspace</span><span className="header-cta-short">Start</span><ArrowRight size={16} /></Button>
       <nav id="public-mobile-nav" className={`public-mobile-nav ${menuOpen ? "is-open" : ""}`} aria-label="Mobile navigation" hidden={!menuOpen}>
-        <a href={onHome ? "#platform" : "/#platform"} onClick={() => setMenuOpen(false)}>Platform</a>
-        <a href={onHome ? "#how-it-works" : "/#how-it-works"} onClick={() => setMenuOpen(false)}>How it works</a>
+        {publicSections.map(({ id, label }) => <a href={`${onHome ? "" : "/"}#${id}`} key={id} onClick={() => setMenuOpen(false)}>{label}</a>)}
         <Link to="/pricing" onClick={() => setMenuOpen(false)}>Pricing</Link>
         <Link to="/demo" onClick={() => setMenuOpen(false)}>Try demo</Link>
         <Link to="/tutorial" onClick={() => setMenuOpen(false)}>Setup tutorial</Link>
@@ -140,287 +116,46 @@ function PublicHeader() {
   );
 }
 
-function Landing() {
+function PublicPage({ title, description, label, contentClass, children }: {
+  title: string;
+  description: string;
+  label?: string;
+  contentClass: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="landing">
+    <div className="public-site">
       <PublicHeader />
-
       <main>
-        <section className="hero page-wrap">
-          <div className="hero-copy">
-            <div className="eyebrow">
-              <span className="eyebrow-dot" /> A clearer day at the dealership
-            </div>
-            <h1>
-              Good deals start with <span>a better view.</span>
-            </h1>
-            <p className="hero-lede">
-              Keep your stock, leads and daily work moving together. Start with
-              your dealership, then make the workspace your own.
-            </p>
-            <div className="hero-actions">
-              <Button to="/start">
-                Create your company workspace <ArrowRight size={17} />
-              </Button>
-              <Button to="/demo" variant="outline">
-                Explore the demo
-              </Button>
-            </div>
-            <div className="hero-footnote">
-              <ShieldCheck size={15} /> Set up for independent dealerships and
-              growing groups
-            </div>
-          </div>
-          <div
-            className="hero-art"
-            aria-label="Preview of the mzansiMotorStack dealership dashboard"
-          >
-            <div className="art-orbit orbit-one" />
-            <div className="art-orbit orbit-two" />
-            <div className="float-tag float-tag-stock">
-              <span className="tag-icon">
-                <CarFront size={15} />
-              </span>
-              <span>
-                <b>Stock overview</b>
-                <small>Clear from day one</small>
-              </span>
-              <ArrowUpRight size={15} />
-            </div>
-            <div className="dashboard-preview">
-              <div className="preview-top">
-                <div>
-                  <span className="preview-caption">YOUR WORKSPACE</span>
-                  <strong>Today at a glance</strong>
-                </div>
-                <span className="preview-avatar">M</span>
-              </div>
-              <div className="preview-metrics">
-                <div className="preview-metric">
-                  <span>On the floor</span>
-                  <strong>24</strong>
-                  <small>
-                    <span className="metric-up">+3</span> this month
-                  </small>
-                </div>
-                <div className="preview-metric">
-                  <span>New enquiries</span>
-                  <strong>08</strong>
-                  <small>Ready for follow-up</small>
-                </div>
-              </div>
-              <div className="preview-divider" />
-              <div className="preview-row-title">
-                <span>Recently added</span>
-                <span>
-                  See stock <ArrowRight size={12} />
-                </span>
-              </div>
-              <div className="vehicle-row">
-                <div className="vehicle-thumb vehicle-thumb-sand">
-                  <CarSketch variant="sand" />
-                </div>
-                <div className="vehicle-name">
-                  <strong>Volkswagen Polo</strong>
-                  <span>2021 · 1.0 TSI Comfortline</span>
-                </div>
-                <span className="vehicle-price">R 239 900</span>
-              </div>
-              <div className="vehicle-row">
-                <div className="vehicle-thumb vehicle-thumb-green">
-                  <CarSketch variant="green" />
-                </div>
-                <div className="vehicle-name">
-                  <strong>Toyota Corolla Cross</strong>
-                  <span>2022 · 1.8 XS CVT</span>
-                </div>
-                <span className="vehicle-price">R 319 900</span>
-              </div>
-              <div className="preview-bottom">
-                <span className="preview-status">
-                  <i /> All systems ready
-                </span>
-                <span>Workspace preview</span>
-              </div>
-            </div>
-            <div className="float-tag float-tag-flow">
-              <span className="flow-spark">
-                <Sparkles size={15} />
-              </span>
-              <span>
-                <b>One place to begin</b>
-                <small>Built around your team</small>
-              </span>
-            </div>
-            <div className="hero-note">
-              <span className="note-line" /> For the people behind every sale
-            </div>
+        <section className="public-page-intro" aria-labelledby="public-page-title">
+          <div className="page-wrap">
+            {label && <p className="brand-label">{label}</p>}
+            <h1 id="public-page-title">{title}</h1>
+            <p>{description}</p>
           </div>
         </section>
+        <div className={`page-wrap public-page-content ${contentClass}`}>{children}</div>
+      </main>
+      <PublicFooter />
+    </div>
+  );
+}
 
-        <section className="trust-strip">
-          <div className="page-wrap trust-inner">
-            <span>MADE FOR THE WAY DEALERSHIPS WORK</span>
-            <span className="trust-sep" />
-            <span>Independent teams</span>
-            <span>Multi-branch groups</span>
-            <span>Growing businesses</span>
-          </div>
-        </section>
+function Landing() {
+  const { hash } = useLocation();
 
-        <section className="platform-section page-wrap" id="platform">
-          <div className="section-heading">
-            <div>
-              <div className="eyebrow">
-                <span className="eyebrow-dot" /> One workspace, your way
-              </div>
-              <h2>
-                Less chasing.
-                <br />
-                More moving forward.
-              </h2>
-            </div>
-            <p>
-              Start with a company workspace that gives your people a shared
-              picture of what needs attention, while each dealership keeps its
-              own footing.
-            </p>
-          </div>
-          <div className="feature-grid">
-            <article className="feature-card feature-card-stock">
-              <div className="feature-icon">
-                <CarFront size={19} />
-              </div>
-              <span className="feature-index">01 / STOCK</span>
-              <h3>Know what’s on the floor.</h3>
-              <p>
-                Keep vehicle details and stock status easy to find, so the team
-                can spend less time looking and more time doing.
-              </p>
-              <div className="feature-mini-stock">
-                <span>
-                  <i className="stock-dot dot-green" /> Available
-                </span>
-                <span>
-                  <i className="stock-dot dot-amber" /> In preparation
-                </span>
-                <span>
-                  <i className="stock-dot dot-grey" /> Reserved
-                </span>
-              </div>
-            </article>
-            <article className="feature-card feature-card-leads">
-              <div className="feature-icon">
-                <UsersRound size={19} />
-              </div>
-              <span className="feature-index">02 / PEOPLE</span>
-              <h3>Keep every conversation in view.</h3>
-              <p>
-                Give new enquiries and follow-ups a clear home, so good
-                opportunities don’t get lost between busy days.
-              </p>
-              <div className="lead-avatars">
-                <span>TN</span>
-                <span>AM</span>
-                <span>SK</span>
-                <small>One team, moving together</small>
-              </div>
-            </article>
-            <article className="feature-card feature-card-day">
-              <div className="feature-icon">
-                <Gauge size={19} />
-              </div>
-              <span className="feature-index">03 / DAILY WORK</span>
-              <h3>Start the day knowing where to look.</h3>
-              <p>
-                Bring important tasks and next steps into one calm view, ready
-                for your team to pick up.
-              </p>
-              <div className="day-checks">
-                <span>
-                  <Check size={13} /> Follow up with a new buyer
-                </span>
-                <span>
-                  <Check size={13} /> Confirm vehicle preparation
-                </span>
-              </div>
-            </article>
-          </div>
-        </section>
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
 
-        <section className="start-section" id="how-it-works">
-          <div className="page-wrap start-wrap">
-            <div className="start-copy">
-              <div className="eyebrow eyebrow-light">
-                <span className="eyebrow-dot" /> Your company, your starting
-                point
-              </div>
-              <h2>
-                It starts with
-                <br />
-                your dealership.
-              </h2>
-              <p>
-                Create your company space, add your first branch and invite the
-                people you work with. You choose how your workspace grows.
-              </p>
-              <Button to="/start" variant="light">
-                Set up your company <ArrowRight size={16} />
-              </Button>
-              <div className="setup-note">
-                <LockKeyhole size={14} /> Setup is a frontend preview until
-                accounts are connected.
-              </div>
-            </div>
-            <div className="start-steps">
-              <div className="start-step">
-                <span className="step-number">01</span>
-                <div>
-                  <strong>Set up your company</strong>
-                  <p>Give your workspace a name and choose who it’s for.</p>
-                </div>
-                <Building2 size={19} />
-              </div>
-              <div className="step-rule" />
-              <div className="start-step">
-                <span className="step-number">02</span>
-                <div>
-                  <strong>Make it yours</strong>
-                  <p>
-                    Add your first branch and choose a few starting details.
-                  </p>
-                </div>
-                <Settings2 size={19} />
-              </div>
-              <div className="step-rule" />
-              <div className="start-step">
-                <span className="step-number">03</span>
-                <div>
-                  <strong>Bring your team in</strong>
-                  <p>Shape a shared place to manage the work ahead.</p>
-                </div>
-                <UsersRound size={19} />
-              </div>
-            </div>
-          </div>
-        </section>
-
+  return (
+    <div className="landing motor-landing public-site">
+      <PublicHeader />
+      <main>
+        <MarketingContent />
         <ContactSection />
       </main>
-      <footer className="site-footer page-wrap">
-        <Brand />
-        <span>Dealership operations, with room to grow.</span>
-        <div>
-          <Link to="/pricing">Pricing</Link>
-          <Link to="/tutorial">Setup tutorial</Link>
-          <Link to="/privacy">Privacy policy</Link>
-          <Link to="/terms">Terms of service</Link>
-          <a href="#contact">Contact</a>
-          <Link to="/login">Sign in</Link>
-          <Link to="/start">Create workspace</Link>
-        </div>
-        <small>© 2026 mzansiMotorStack</small>
-      </footer>
+      <PublicFooter onHome />
     </div>
   );
 }
@@ -436,25 +171,23 @@ function Pricing() {
   const threeMonth = monthlyTotal * plan.minimumMonths + websiteFee;
 
   return (
-    <div className="tutorial-page">
-      <PublicHeader />
-      <main className="page-wrap pricing-main">
-        <div className="eyebrow"><span className="eyebrow-dot" /> Plans for growing dealerships</div>
-        <div className="pricing-intro">
-          <div>
-            <h1>Marketing that<br /><span>moves metal.</span></h1>
-            <p>AI-powered content, paid social and CRM follow-up for South African dealerships. Your marketing fee and advertising budget stay clearly separate.</p>
-          </div>
-        </div>
+    <PublicPage
+      title="Marketing that moves metal."
+      label="Plans for growing dealerships"
+      description="AI-powered content, paid social and CRM follow-up for South African dealerships. Your marketing fee and advertising budget stay clearly separate."
+      contentClass="pricing-main"
+    >
         <div className="pricing-grid">
           {(Object.entries(marketingPlans) as [MarketingPlanCode, (typeof marketingPlans)[MarketingPlanCode]][]).map(([code, plan]) => (
             <article className={`pricing-card ${code === "growth" ? "pricing-card-featured" : ""}`} key={code}>
-              <div className="pricing-card-top"><span className="pricing-card-index">{code === "starter" ? "01" : code === "growth" ? "02" : "03"} / PLAN</span>{code === "growth" && <span className="pricing-badge">Most Popular</span>}</div>
-              <h2>{plan.name}</h2>
+              <div className="pricing-card-top">
+                <h2>{plan.name}</h2>
+                {code === "growth" && <span className="pricing-badge">Most popular</span>}
+              </div>
               <p className="pricing-card-description">{plan.description}</p>
               <div className="pricing-amount"><strong>{formatMoney(plan.monthly)}</strong><span>/month</span></div>
               <p className="pricing-billing-note">Management fee · {plan.minimumMonths}-month minimum</p>
-              <Button to="#calculator" variant={code === "growth" ? "primary" : "outline"} onClick={() => { setSelectedPlan(code); setAdBudget(plan.adRecommended); setWebsite(!plan.websiteRequired); }}>{plan.cta} <ArrowRight size={16} /></Button>
+              <a href="#calculator" className={`button ${code === "growth" ? "button-primary" : "button-outline"}`} onClick={() => { setSelectedPlan(code); setAdBudget(plan.adRecommended); setWebsite(!plan.websiteRequired); }}>{plan.cta} <ArrowRight size={16} /></a>
               <div className="pricing-features">
                 {plan.features.map(feature => <span key={feature}><Check size={16} /> {feature}</span>)}
               </div>
@@ -464,19 +197,17 @@ function Pricing() {
         <section className="pricing-detail pricing-calculator" id="calculator" aria-labelledby="calculator-title">
           <div><span className="panel-kicker">ESTIMATE YOUR MONTH</span><h2 id="calculator-title">Build your estimate.</h2><p>Your subscription pays for our content, campaign management, CRM and marketing services. Advertising is paid separately by you directly to Meta.</p>
             <label className="calculator-field">Package<select value={selectedPlan} onChange={e => { const next = e.target.value as MarketingPlanCode; setSelectedPlan(next); setAdBudget(marketingPlans[next].adRecommended); setWebsite(!marketingPlans[next].websiteRequired); }}>{Object.entries(marketingPlans).map(([code, item]) => <option key={code} value={code}>{item.name} · {formatMoney(item.monthly)}/month</option>)}</select></label>
-            <label className="calculator-field">Monthly advertising budget<input type="range" min={plan.adMin} max={plan.adMax} step={50000} value={adBudget} onChange={e => setAdBudget(Number(e.target.value))} /><span className="range-value">{formatMoney(adBudget)} <small>paid to Meta</small></span></label>
+            <label className="calculator-field">Monthly advertising budget<input type="range" min={plan.adMin} max={plan.adMax} step={selectedPlan === "starter" ? 10000 : 50000} value={adBudget} onChange={e => setAdBudget(Number(e.target.value))} /><span className="range-value">{formatMoney(adBudget)} <small>paid to Meta</small></span></label>
             <label className={`calculator-check ${plan.websiteRequired ? "locked" : ""}`}><input type="checkbox" checked={website || plan.websiteRequired} disabled={plan.websiteRequired} onChange={e => setWebsite(e.target.checked)} /> Website setup {plan.websiteRequired ? "(required)" : "(optional)"} · {formatMoney(plan.websiteSetup)} once-off</label>
           </div>
           <div className="calculator-summary"><div><span>Marketing subscription</span><strong>{formatMoney(plan.monthly)}<small>/month</small></strong></div><div><span>Advertising budget</span><strong>{formatMoney(adBudget)}<small>/month to Meta</small></strong></div><div className="summary-total"><span>Estimated first month</span><strong>{formatMoney(firstMonth)}</strong></div><div className="summary-total"><span>Estimated three-month commitment</span><strong>{formatMoney(threeMonth)}</strong></div><p>Estimates in ZAR. VAT, messaging usage and other usage-based charges may apply. Advertising spend is never revenue earned by mzansiMotorStack.</p></div>
         </section>
-        <section className="pricing-detail partnership" aria-labelledby="partnership-title"><div><span className="panel-kicker">CUSTOM PARTNERSHIP</span><h2 id="partnership-title">Performance Partnership.</h2><p>For dealerships that want part of the management fee tied to verified outcomes. Subject to approval and a signed agreement.</p><Button to="/contact" variant="dark">Request a Performance Partnership <ArrowRight size={16} /></Button></div><ul><li><span>Management fee</span><strong>{formatMoney(performancePartnership.monthly)}/month</strong></li><li><span>Verified vehicle sale commission</span><strong>{formatMoney(performancePartnership.commissionPerSale)} per sale</strong></li><li><span>Included</span><strong>2 videos · 1 Meta campaign · CRM follow-up</strong></li><li><span>Agreement</span><strong>{performancePartnership.minimumMonths}-month minimum</strong></li></ul></section>
+        <section className="pricing-detail partnership" aria-labelledby="partnership-title"><div><span className="panel-kicker">CUSTOM PARTNERSHIP</span><h2 id="partnership-title">Performance Partnership.</h2><p>For dealerships that want part of the management fee tied to verified outcomes. Subject to approval and a signed agreement.</p><a className="button button-dark" href="/#contact">Request a Performance Partnership <ArrowRight size={16} /></a></div><ul><li><span>Management fee</span><strong>{formatMoney(performancePartnership.monthly)}/month</strong></li><li><span>Verified vehicle sale commission</span><strong>{formatMoney(performancePartnership.commissionPerSale)} per sale</strong></li><li><span>Included</span><strong>2 videos · 1 Meta campaign · CRM follow-up</strong></li><li><span>Agreement</span><strong>{performancePartnership.minimumMonths}-month minimum</strong></li></ul></section>
         <section className="pricing-detail website-services" aria-labelledby="website-title"><div><span className="panel-kicker">WEBSITE SERVICES</span><h2 id="website-title">A better digital forecourt.</h2><p>Starter and Growth can add a dealership website. Premium includes required setup. Ongoing hosting and maintenance are quoted separately from development.</p></div><ul>{["Vehicle inventory listings", "Enquiry forms and WhatsApp integration", "Lead capture connected to CRM", "Analytics and mobile-responsive design"].map(item => <li key={item}><span><Check size={16} /> {item}</span></li>)}</ul></section>
         <section className="pricing-detail pricing-notes" aria-labelledby="notes-title"><div><span className="panel-kicker">FAIR USE</span><h2 id="notes-title">Clear scope, honest expectations.</h2></div><ul><li>Additional AI videos and extra revisions can be purchased separately.</li><li>High-volume SMS, WhatsApp and email messaging may carry usage charges.</li><li>Packages have limited deliverables and campaign-management scope; there are no unlimited generations or revisions.</li><li>No package guarantees a number of leads or sales. Commissions apply only to verified qualifying sales under the signed agreement.</li></ul></section>
-        <section className="pricing-faq" aria-labelledby="faq-title"><span className="panel-kicker">QUESTIONS, ANSWERED</span><h2 id="faq-title">Pricing without the fine print fog.</h2>{["Is advertising included in the monthly subscription?", "How much should I spend on Facebook and Instagram ads?", "Do I need a website?", "What happens after the three-month agreement?", "Who owns the advertising accounts?", "Can I purchase extra videos?", "Is the CRM included and how are leads tracked?", "Can I pay based on vehicle sales?", "Are sales guaranteed and what happens if I cancel?"].map((question, i) => <details key={question}><summary>{question}<ChevronDown size={16} /></summary><p>{["No. Your budget is paid separately to Meta and is never treated as our revenue.", "Starter begins at R1,500; Growth is typically R3,000–R7,500; Premium R7,500–R20,000+. We’ll tune this to your stock and goals.", "Only Premium requires it. Starter and Growth can add one with inventory, enquiry, WhatsApp, CRM and analytics features.", "The service continues month-to-month after the minimum term unless you cancel under the agreement.", "You do. We manage campaigns with your permission; the accounts and data remain yours.", "Yes, subject to availability and a separate quote.", "CRM is included in all three plans, with lead tracking and increasing levels of automation.", "Yes. Apply for the Performance Partnership; it is custom and approval-based.", "No leads or sales are guaranteed. Cancellation follows the notice terms in your signed agreement."][i]}</p></details>)}</section>
+        <section className="pricing-faq" aria-labelledby="faq-title"><span className="panel-kicker">QUESTIONS, ANSWERED</span><h2 id="faq-title">Pricing without the fine print fog.</h2>{["Is advertising included in the monthly subscription?", "How much should I spend on Facebook and Instagram ads?", "Do I need a website?", "What happens after the three-month agreement?", "Who owns the advertising accounts?", "Can I purchase extra videos?", "Is the CRM included and how are leads tracked?", "Can I pay based on vehicle sales?", "Are sales guaranteed and what happens if I cancel?"].map((question, i) => <details key={question}><summary>{question}<ChevronDown size={16} /></summary><p>{["No. Your budget is paid separately to Meta and is never treated as our revenue.", `Starter begins at ${formatMoney(marketingPlans.starter.adMin)}. Growth is typically R3,000–R7,500 and Premium R7,500–R20,000+. We’ll tune this to your stock and goals.`, "Only Premium requires it. Starter and Growth can add one with inventory, enquiry, WhatsApp, CRM and analytics features.", "The service continues month-to-month after the minimum term unless you cancel under the agreement.", "You do. We manage campaigns with your permission; the accounts and data remain yours.", "Yes, subject to availability and a separate quote.", "CRM is included in all three plans, with lead tracking and increasing levels of automation.", "Yes. Apply for the Performance Partnership; it is custom and approval-based.", "No leads or sales are guaranteed. Cancellation follows the notice terms in your signed agreement."][i]}</p></details>)}</section>
         <p className="pricing-disclaimer">All prices are estimates in ZAR. Final quotes confirm VAT treatment, usage allowances, scope and applicable terms. Existing CRM-only plans remain available during onboarding.</p>
-      </main>
-      <PublicFooter />
-    </div>
+    </PublicPage>
   );
 }
 
@@ -563,22 +294,11 @@ function ContactSection() {
 
 function Tutorial() {
   return (
-    <div className="tutorial-page">
-      <PublicHeader />
-      <main className="page-wrap tutorial-main">
-        <div className="eyebrow">
-          <span className="eyebrow-dot" /> A beginner-friendly walkthrough
-        </div>
-        <h1>
-          Get to know your
-          <br />
-          <span>workspace preview.</span>
-        </h1>
-        <p className="tutorial-lede">
-          The screens are ready to explore. Accounts and storage aren’t
-          connected yet, so this guide walks through what you can try today and
-          what still needs to be configured.
-        </p>
+    <PublicPage
+      title="Get to know your workspace preview."
+      description="Explore the demo and see what needs to be configured before using a workspace for your dealership."
+      contentClass="tutorial-main"
+    >
         <div className="tutorial-banner">
           <ShieldCheck size={17} />
           <span>
@@ -676,26 +396,18 @@ function Tutorial() {
             Explore the sample workspace <ArrowRight size={15} />
           </Button>
         </div>
-      </main>
-      <PublicFooter />
-    </div>
+    </PublicPage>
   );
 }
 
 function PrivacyNotice() {
   return (
-    <div className="tutorial-page">
-      <PublicHeader />
-      <main className="page-wrap privacy-main">
-        <div className="eyebrow">
-          <span className="eyebrow-dot" /> Draft notice · pending approval
-        </div>
-        <h1>Privacy policy</h1>
-        <p className="tutorial-lede">
-          Here is how the demo and planned production service handle information.
-          This draft needs operator details, retention periods and legal review
-          before production signup can open.
-        </p>
+    <PublicPage
+      title="Privacy policy"
+      label="Draft notice · Pending approval"
+      description="Here is how the demo and planned production service handle information. This draft needs operator details, retention periods and legal review before production signup can open."
+      contentClass="privacy-main"
+    >
         <div className="privacy-cards">
           <article>
             <span className="privacy-icon">
@@ -745,25 +457,18 @@ function PrivacyNotice() {
           </p>
           <div className="legal-links"><Button to="/pricing" variant="outline">View pricing <ArrowRight size={15} /></Button><Button to="/terms" variant="outline">Read terms <ArrowRight size={15} /></Button></div>
         </div>
-      </main>
-      <PublicFooter />
-    </div>
+    </PublicPage>
   );
 }
 
 function TermsNotice() {
   return (
-    <div className="tutorial-page">
-      <PublicHeader />
-      <main className="page-wrap privacy-main">
-        <div className="eyebrow">
-          <span className="eyebrow-dot" /> Draft terms · pending approval
-        </div>
-        <h1>Terms of service</h1>
-        <p className="tutorial-lede">
-          This is the proposed service scope for review, not a final agreement.
-          Production signup remains paused until approved terms are published.
-        </p>
+    <PublicPage
+      title="Terms of service"
+      label="Draft terms · Pending approval"
+      description="This is the proposed service scope for review, not a final agreement. Production signup remains paused until approved terms are published."
+      contentClass="privacy-main"
+    >
         <section className="legal-sections" aria-label="Service terms details">
           <article><h2>Plans and locations</h2><p>Each subscription covers one dealership location and the features listed for the selected plan. User limits and included website, social and support services vary by plan. The selected billing interval and amount are shown in the quote before checkout.</p></article>
           <article><h2>Setup and extra work</h2><p>Guided self-service and assisted setup have different fees and scopes. Imports are limited to supported formats and the accepted record count. Complex cleanup, paper transcription, custom integrations, travel, domains, advertising and paid usage need a separate reviewed quote unless expressly included.</p></article>
@@ -778,13 +483,11 @@ function TermsNotice() {
           </p>
           <div className="legal-links"><Button to="/pricing" variant="outline">View pricing <ArrowRight size={15} /></Button><Button to="/privacy" variant="outline">Read privacy policy <ArrowRight size={15} /></Button></div>
         </div>
-      </main>
-      <PublicFooter />
-    </div>
+    </PublicPage>
   );
 }
 
-function PublicFooter() {
+function PublicFooter({ onHome = false }: { onHome?: boolean }) {
   return (
     <footer className="site-footer page-wrap">
       <Brand />
@@ -795,7 +498,7 @@ function PublicFooter() {
         <Link to="/privacy">Privacy policy</Link>
         <Link to="/terms">Terms of service</Link>
         <Link to="/demo">Try demo</Link>
-        <Link to="/">Home</Link>
+        <a href={onHome ? "#contact" : "/#contact"}>Contact</a>
       </div>
       <small>© 2026 mzansiMotorStack</small>
     </footer>
@@ -964,7 +667,7 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
       <div className="workspace-header">
       <aside id="workspace-navigation" className={`app-sidebar ${menuOpen ? "sidebar-open" : ""}`}>
       <div className="sidebar-head">
-          <Brand light />
+          <Brand className="brand-light" />
           <button
             className="sidebar-close icon-button"
             onClick={() => setMenuOpen(false)}
@@ -1054,7 +757,7 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
               <Search size={16} />
               <input
                 aria-label="Search this workspace view"
-                placeholder="Search this view..."
+                placeholder="Search"
                 value={search}
                 onFocus={() => setShowSearch(true)}
                 onChange={(e) => setSearch(e.target.value)}
@@ -1499,6 +1202,7 @@ export default function App() {
   const location = useLocation();
   useEffect(() => {
     const titles: Record<string, string> = {
+      "/": "Car Ads & Dealership CRM | MzansiMotorStack",
       "/pricing": "Pricing | mzansiMotorStack",
       "/privacy": "Privacy policy | mzansiMotorStack",
       "/terms": "Terms of service | mzansiMotorStack",
@@ -1527,7 +1231,7 @@ export default function App() {
       <Route path="/accept-invite" element={<AcceptInvitePage />} />
       <Route path="/onboarding" element={<ClerkProtected><OnboardingWizard onSubmitted={(name) => setWorkspace({ name, email: "", branch: "Default dealership" })} /></ClerkProtected>} />
       <Route path="/app/team" element={<ClerkProtected><InviteStaffPage /></ClerkProtected>} />
-      <Route path="/access-denied" element={<main className="clerk-auth-page"><p className="auth-kicker">ACCESS</p><h1>You don’t have access to this dealership</h1><p>Ask a dealership owner to invite you with the correct work email and role.</p><Link to="/account">Manage your account</Link></main>} />
+      <Route path="/access-denied" element={<main className="clerk-auth-page"><Brand /><h1>You don’t have access to this dealership</h1><p>Ask a dealership owner to invite you with the correct work email and role.</p><Link className="button button-dark" to="/account">Manage your account</Link></main>} />
       <Route path="/app" element={<WorkspaceRoute workspace={workspace} />} />
       <Route path="/app/stock" element={<WorkspaceRoute workspace={workspace} />} />
       <Route path="/app/leads" element={<WorkspaceRoute workspace={workspace} />} />

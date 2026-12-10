@@ -10,6 +10,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Brand } from "../brand/Brand";
 import {
   appMode,
   hasApprovedLegalNotices,
@@ -92,15 +93,6 @@ const provinceOptions = [
   "Western Cape",
 ];
 
-function BrandMark({ compact = false, light = false }: { compact?: boolean; light?: boolean }) {
-  return (
-    <Link className={`brand onboarding-brand ${light ? "onboarding-brand-light" : ""}`} to="/" aria-label="MzansiMotorStack home">
-      {compact ? <img className="brand-road-mark" src="/brand/mzansi-road-mark.png" alt="" width="32" height="32" /> : <img className="brand-wordmark" src="/brand/mzansi-motorstack-wordmark.png" alt="" width="180" height="60" />}
-      {light && <span>MzansiMotorStack</span>}
-    </Link>
-  );
-}
-
 function WizardFrame({
   children,
   step = 1,
@@ -111,7 +103,9 @@ function WizardFrame({
   return (
     <div className="auth-page wizard-page">
       <aside className="auth-aside">
-        <BrandMark compact light />
+        <Brand compact className="onboarding-brand onboarding-brand-light">
+          <span>MzansiMotorStack</span>
+        </Brand>
         <div className="auth-aside-content">
           <div className="auth-orb">
             <Building2 size={46} strokeWidth={1.2} />
@@ -164,7 +158,7 @@ function WizardFrame({
         </div>
         <div className="auth-content wizard-content">
           <div className="auth-content-brand">
-            <BrandMark />
+            <Brand className="onboarding-brand" />
           </div>
           {children}
         </div>
