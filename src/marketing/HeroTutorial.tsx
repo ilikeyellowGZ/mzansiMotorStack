@@ -60,7 +60,7 @@ export function HeroTutorial() {
         id="marketing-tutorial-video"
         className="marketing-tutorial-video"
         width={960}
-        height={600}
+        height={540}
         poster="/marketing/dealership-walkthrough-poster.webp"
         preload="none"
         muted

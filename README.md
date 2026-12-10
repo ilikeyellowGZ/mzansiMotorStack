@@ -22,6 +22,12 @@ npm test
 npm run build
 ```
 
+## Edit the homepage walkthrough
+
+Run `npm run video:studio` to open `DealershipWalkthrough` in Remotion Studio. Its scenes are in [DealershipWalkthrough.tsx](src/remotion/DealershipWalkthrough.tsx).
+
+Run `npm run video:render` to render the looping MP4 and poster into `public/marketing/`. The homepage serves those files directly.
+
 ## Enable MotorStack Assistant
 
 The bottom-left widget is available on the public site and in the app. In the unconfigured demo it shows an honest offline state. With the server connection enabled, free-text answers use OpenRouter Chat Completions through a Supabase Edge Function; plan prices and cards come from the same source as the pricing page. A reviewed person or demo request is saved to `assistant_enquiries`. No live agent or confirmed appointment is implied.
