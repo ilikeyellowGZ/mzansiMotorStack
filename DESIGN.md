@@ -8,9 +8,13 @@ An operations workspace and public site for independent South African dealership
 
 The [Gradia reference](https://gradia.framer.website/) informs the centered two-line headline, softly textured backdrop, image-led feature grid and quiet FAQ. Use the MzansiMotorStack palette, wordmark and original dealership imagery. Keep the homepage centered within a 1,200px content measure with a full-width backdrop, a 42–68px sentence-case display scale, 16–20px body type, and pill-shaped public actions. The hero uses mint and amber atmospheric accents, and the setup section uses pine with high-contrast text. Vehicle ad and CRM previews carry explicit sample labels. The feature cards stack on narrow screens, and the existing public menu provides access to the CRM, car ads, setup and pricing. Use the existing focus and feedback tokens, with native disclosure controls for FAQs.
 
-Pricing, the setup tutorial, and legal pages reuse the homepage navigation, footer, backdrop, and content measure. Their introductions and cards use the same type and colour tokens. Account pages use the wordmark and backdrop with a 24px content card. Onboarding uses the same pine section treatment and quieter rounded panels for forms. CRM headers, actions, and status pills carry the public geometry into the workspace, with 16px panels and a smaller heading scale for data-heavy pages.
+Pricing, the setup tutorial, and legal pages reuse the homepage navigation, footer, backdrop, and content measure. Their introductions and cards use the same type and colour tokens. Sign-in and sign-up share the light split layout below. Other account pages use the wordmark and backdrop with a 24px content card. Onboarding uses the same pine section treatment and quieter rounded panels for forms. CRM headers, actions, and status pills carry the public geometry into the workspace, with 16px panels and a smaller heading scale for data-heavy pages.
 
-The homepage walkthrough sits 24px below the actions in a 16:9 frame. Its Remotion scenes use a paper grid, large animated phrases, close views of the ad and dealership tools, and a dark pine beat for the SMS reminder. Lime text blocks mark actions and outcomes. The campaign results use large tabular figures and a visible sample-data label. Playback loops inline and silently once the player enters view. A play and pause button sits below the frame. A text walkthrough describes each step. Reduced-motion visitors start on the poster and can choose to play.
+The homepage promo starts below the hero actions in a rounded 16:9 frame. As visitors scroll, the frame pins at the top of the viewport, expands to its edges, and scrolls away with the page. The media keeps its original aspect ratio so the supplied on-screen copy stays visible on narrow displays. A blurred sample of the video fills the surrounding space. The promo loops inline and starts muted when it comes into view. Play, pause, and sound controls sit below the image on phones.
+
+The product walkthrough follows the platform examples in a 16:9 frame. Its Remotion scenes use a paper grid, large animated phrases, close views of the ad and dealership tools, and a dark pine beat for the SMS reminder. Lime text blocks mark actions and outcomes. The campaign results use large tabular figures and a visible sample-data label. Playback loops inline and silently once the player enters view. A play and pause button sits below the frame. A text walkthrough describes each step. With reduced motion, both videos start on their posters and play on request. The promo frame stays in the normal page flow.
+
+The homepage feature grid is followed by a sample campaign results panel. Three tabular figures count up once on entry to the viewport. Reduced-motion users see the final values immediately, and assistive technology reads the final values throughout.
 
 The homepage shows the assistant launcher on its own. On phones it sits at the bottom right to keep the walkthrough’s primary playback control accessible on the left.
 
@@ -48,10 +52,16 @@ Public content uses the same 1,200px measure across routes. The workspace header
 - `public/brand/mzansi-road-mark.png`: compact identity for application navigation and tight spaces. On dark surfaces, place the unmodified artwork on a small white tile for contrast.
 - `public/brand/mzansi-motorstack-wordmark.png`: public headers and light authentication/onboarding areas with enough width. Keep its transparent background and original colors; do not apply filters or recolor it.
 - Brand links use the accessible name `MzansiMotorStack home` or `MzansiMotorStack workspace`, according to the destination. The contained image has empty alt text.
-- Control feedback uses 140ms. Surface transitions use about 220ms. Prefer opacity and transform for infrequent screen entry; color and border transitions communicate control feedback. Do not animate data, use looping logo motion, or add movement to frequent actions. Gate hover movement to hover-capable fine pointers.
+- Control feedback uses 140ms. Surface transitions use about 220ms. Prefer opacity and transform for infrequent screen entry; color and border transitions communicate control feedback. Keep live data and frequently used actions steady. Use a static logo and gate hover movement to hover-capable fine pointers.
 - Under `prefers-reduced-motion`, keep interface state and feedback while reducing movement. Do not rely on animation to communicate loading, validation, route, or completion.
 
 ## 5. Components and usage
+
+### Sign-in and sign-up
+
+The supplied reference informs a two-column layout within a 1,216px measure. Place the compact road mark, 38px page heading, and flat Clerk form on the left. On the right, use a 16px-corner panel with mint, amber, and pale blue behind road-inspired lines. Anchor dealership copy in a white panel at the bottom. At 780px and below, show the form in a single column with 24px side gutters on phones.
+
+Use the paper canvas, white controls, ink text, and muted ink for secondary text. Pine marks primary actions, links, and visible keyboard focus. Inputs, submit actions, and connected social options have a minimum height of 44px. Place Clerk's available social options after the form. Clerk provides verification and recovery steps. Use the same page shell for loading and missing configuration.
 
 ### MotorStack Assistant overlay
 

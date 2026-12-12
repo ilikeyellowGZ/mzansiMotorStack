@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useAuth } from "@clerk/react";
 import { MessageCircle, X } from "lucide-react";
-import { useLocation } from "react-router-dom";
+import { matchPath, useLocation } from "react-router-dom";
 import { hasClerkConfig } from "../lib/config";
 import "./assistant.css";
 import { clearSessionThread } from "./assistantStorage";
@@ -16,7 +16,8 @@ function Host({ identity }: { identity: string }) {
   const [greeting, setGreeting] = useState(() => sessionStorage.getItem(greetingKey) !== "shown");
   const launcher = useRef<HTMLButtonElement>(null);
   const onHome = pathname === "/";
-  const showGreeting = !onHome && !open && greeting;
+  const onAuthPage = matchPath("/login/*", pathname) !== null || matchPath("/signup/*", pathname) !== null;
+  const showGreeting = !onHome && !onAuthPage && !open && greeting;
   useEffect(() => { if (showGreeting) sessionStorage.setItem(greetingKey, "shown"); }, [showGreeting]);
   function show() {
     setActivated(true);

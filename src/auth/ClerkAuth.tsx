@@ -5,6 +5,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react
 import { hasClerkConfig, hasSupabaseConfig, setClerkAccessTokenProvider, supabase } from "../lib/config";
 import { safeInternalPath } from "./redirect";
 import { Brand } from "../brand/Brand";
+import "./auth-entry.css";
 
 const appearance = {
   variables: {
@@ -23,6 +24,28 @@ const appearance = {
     footer: "clerk-footer",
   },
 };
+
+const authEntryAppearance = {
+  variables: {
+    colorPrimary: "var(--pine)",
+    colorPrimaryForeground: "var(--surface)",
+    colorBackground: "var(--paper)",
+    colorForeground: "var(--ink)",
+    colorMutedForeground: "var(--ink-soft)",
+    colorInput: "var(--surface)",
+    colorInputForeground: "var(--ink)",
+    colorNeutral: "var(--ink)",
+    colorRing: "var(--pine)",
+    colorDanger: "var(--color-error)",
+    fontSize: "var(--type-14)",
+    fontFamily: "inherit",
+  },
+  options: {
+    elevation: "flush",
+    socialButtonsPlacement: "bottom",
+    socialButtonsVariant: "iconButton",
+  },
+} as const satisfies React.ComponentProps<typeof SignIn>["appearance"];
 
 export function ClerkSupabaseBridge() {
   const { getToken, userId, isLoaded } = useAuth();
@@ -58,17 +81,58 @@ export function ClerkSetupRequired() {
 }
 
 export function ClerkSignInPage() {
-  const [searchParams] = useSearchParams();
-  const redirectUrl = safeInternalPath(searchParams.get("redirect_url"));
-  if (!hasClerkConfig) return <ClerkSetupRequired />;
-  return <main className="clerk-auth-page"><Brand /><h1>Sign in to your workspace</h1><p>Pick up where your team left off.</p><SignIn routing="path" path="/login" signUpUrl="/signup" forceRedirectUrl={redirectUrl} fallbackRedirectUrl={redirectUrl} appearance={appearance} /></main>;
+  return <AuthEntryPage mode="login" />;
 }
 
 export function ClerkSignUpPage() {
+  return <AuthEntryPage mode="signup" />;
+}
+
+function AuthEntryPage({ mode }: { mode: "login" | "signup" }) {
   const [searchParams] = useSearchParams();
   const redirectUrl = safeInternalPath(searchParams.get("redirect_url"));
-  if (!hasClerkConfig) return <ClerkSetupRequired />;
-  return <main className="clerk-auth-page"><Brand /><h1>Create your account</h1><p>Verify your email to continue to dealership setup.</p><SignUp routing="path" path="/signup" signInUrl="/login" forceRedirectUrl={redirectUrl} fallbackRedirectUrl={redirectUrl} appearance={appearance} /></main>;
+  const isSignIn = mode === "login";
+  const formProps = {
+    routing: "path" as const,
+    forceRedirectUrl: redirectUrl,
+    fallbackRedirectUrl: redirectUrl,
+    appearance: authEntryAppearance,
+    fallback: <p className="auth-entry-status" role="status">Loading {isSignIn ? "sign-in" : "sign-up"}…</p>,
+  };
+
+  return (
+    <main className="auth-entry-page">
+      <div className="auth-entry-layout">
+        <section className="auth-entry-content" aria-labelledby="auth-entry-heading">
+          <Brand compact className="brand-compact auth-entry-brand" />
+          <h1 id="auth-entry-heading">{isSignIn ? "Welcome back!" : "Create your account"}</h1>
+          <p className="auth-entry-intro">
+            {isSignIn
+              ? "Sign in to MzansiMotorStack to manage your vehicle stock, enquiries, and follow-ups in one place."
+              : "Verify your email to continue to dealership setup."}
+          </p>
+          {!hasClerkConfig ? (
+            <div className="auth-entry-unavailable">
+              <h2>{isSignIn ? "Sign-in setup is required" : "Sign-up setup is required"}</h2>
+              <p>Set <code>VITE_CLERK_PUBLISHABLE_KEY</code> to enable authentication in this environment.</p>
+              <Link to="/demo">Explore the demo</Link>
+            </div>
+          ) : isSignIn ? (
+            <SignIn {...formProps} path="/login" signUpUrl="/signup" />
+          ) : (
+            <SignUp {...formProps} path="/signup" signInUrl="/login" />
+          )}
+        </section>
+
+        <aside className="auth-entry-panel" aria-labelledby="auth-entry-panel-heading">
+          <div className="auth-entry-panel-copy">
+            <h2 id="auth-entry-panel-heading">Your dealership at a glance</h2>
+            <p>See what’s on the lot, who’s interested, and which follow-ups are due.</p>
+          </div>
+        </aside>
+      </div>
+    </main>
+  );
 }
 
 export function AccountPage() {

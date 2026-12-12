@@ -1,0 +1,159 @@
+import { Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import "./promo-video.css";
+
+const promoSource = "/marketing/mzansi-motorstack-promo.mp4";
+
+export function PromoVideo() {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const backdropRef = useRef<HTMLCanvasElement>(null);
+  const playbackPreference = useRef<boolean | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [muted, setMuted] = useState(true);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    const stage = stageRef.current;
+    const video = videoRef.current;
+    if (!track || !stage || !video) return;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const playbackThreshold = 0.25;
+    let inView = false;
+    let animationFrame = 0;
+    let previousProgress = 0;
+
+    const updatePlayback = () => {
+      if (inView && (playbackPreference.current ?? !reducedMotion.matches)) {
+        // The play button is available if the browser blocks autoplay.
+        void video.play().catch(() => {});
+      } else {
+        video.pause();
+      }
+    };
+
+    const updateProgress = () => {
+      animationFrame = 0;
+      const bounds = track.getBoundingClientRect();
+      const stageHeight = stage.clientHeight;
+      // Start on approach and reach full size before the sticky stage ends.
+      const entrance = stageHeight * 0.42;
+      const expansion = entrance + (bounds.height - stageHeight) * 0.65;
+      const progress = reducedMotion.matches ? 0 : Math.min(1, Math.max(0, (entrance - bounds.top) / expansion));
+
+      if (progress !== previousProgress) {
+        stage.style.setProperty("--promo-progress", String(progress));
+        previousProgress = progress;
+      }
+    };
+
+    const scheduleProgress = () => {
+      if (!animationFrame) animationFrame = requestAnimationFrame(updateProgress);
+    };
+
+    const motionChanged = () => {
+      scheduleProgress();
+      updatePlayback();
+    };
+
+    const visibility = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting && entry.intersectionRatio >= playbackThreshold;
+      updatePlayback();
+    }, { threshold: playbackThreshold });
+    const size = new ResizeObserver(scheduleProgress);
+    visibility.observe(video);
+    size.observe(track);
+    window.addEventListener("scroll", scheduleProgress, { passive: true });
+    reducedMotion.addEventListener("change", motionChanged);
+    scheduleProgress();
+
+    return () => {
+      cancelAnimationFrame(animationFrame);
+      window.removeEventListener("scroll", scheduleProgress);
+      reducedMotion.removeEventListener("change", motionChanged);
+      visibility.disconnect();
+      size.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    const backdrop = backdropRef.current;
+    const context = backdrop?.getContext("2d");
+    if (!video || !backdrop || !context || !video.requestVideoFrameCallback) return;
+
+    let lastPaint = -Infinity;
+    const paintBackdrop = (now: number) => {
+      // A small sample of the decoded frame fills the space around the 16:9 image.
+      if (now - lastPaint >= 100 || video.paused) {
+        context.drawImage(video, 0, 0, backdrop.width, backdrop.height);
+        lastPaint = now;
+      }
+      frame = video.requestVideoFrameCallback(paintBackdrop);
+    };
+    let frame = video.requestVideoFrameCallback(paintBackdrop);
+    return () => video.cancelVideoFrameCallback(frame);
+  }, []);
+
+  function togglePlayback() {
+    const video = videoRef.current;
+    if (!video) return;
+
+    playbackPreference.current = video.paused;
+    if (video.paused) {
+      void video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  }
+
+  return (
+    <div className="marketing-promo" ref={trackRef}>
+      <div className="marketing-promo-stage" ref={stageRef}>
+        <div className="marketing-promo-frame">
+          <div className="marketing-promo-media">
+            <canvas ref={backdropRef} className="marketing-promo-backdrop" width={48} height={27} aria-hidden="true" />
+            <video
+              ref={videoRef}
+              id="marketing-promo-video"
+              className="marketing-promo-video"
+              aria-label="MzansiMotorStack promo"
+              width={1280}
+              height={720}
+              poster="/marketing/mzansi-motorstack-promo-poster.jpg"
+              preload="none"
+              loop
+              muted={muted}
+              playsInline
+              onPlay={() => setPlaying(true)}
+              onPause={() => setPlaying(false)}
+            >
+              <source src={promoSource} type="video/mp4" />
+              <a href={promoSource}>Download the MzansiMotorStack promo</a>
+            </video>
+          </div>
+          <div className="marketing-promo-controls">
+            <button
+              type="button"
+              aria-controls="marketing-promo-video"
+              aria-label={playing ? "Pause promo" : "Play promo"}
+              onClick={togglePlayback}
+            >
+              {playing ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
+            </button>
+            <button
+              type="button"
+              aria-controls="marketing-promo-video"
+              aria-label={muted ? "Unmute promo" : "Mute promo"}
+              onClick={() => setMuted(value => !value)}
+            >
+              {muted ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -57,6 +57,10 @@
   box-shadow: var(--shadow-card);
 }
 
+.marketing-section > .marketing-tutorial {
+  margin: var(--space-10) auto 0;
+}
+
 .marketing-tutorial-video {
   display: block;
   width: 100%;
@@ -392,6 +396,66 @@
 .marketing-section[id],
 .marketing-feature[id] {
   scroll-margin-top: var(--space-8);
+}
+
+.marketing-campaign-stats {
+  margin-top: var(--space-8);
+  padding-block: var(--space-6) var(--space-8);
+  border: 1px solid var(--brand-border);
+  border-radius: var(--brand-card-radius);
+  background: var(--surface);
+  text-align: center;
+}
+
+.marketing-campaign-stats h3 {
+  margin: 0 0 var(--space-5);
+  color: var(--ink-soft);
+  font-size: var(--type-14);
+  font-weight: 650;
+}
+
+.marketing-campaign-stats dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+
+.marketing-campaign-stats dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding-inline: var(--space-2);
+}
+
+.marketing-campaign-stats dl > div + div {
+  border-inline-start: 1px solid var(--brand-border);
+}
+
+.marketing-campaign-stats dt {
+  color: var(--ink-soft);
+  font-size: var(--type-14);
+  text-wrap: balance;
+}
+
+.marketing-campaign-stats dd {
+  display: grid;
+  justify-items: center;
+  margin: 0 0 var(--space-2);
+  color: var(--pine);
+  font-size: clamp(var(--type-32), 6vw, var(--brand-heading-size));
+  font-variant-numeric: tabular-nums;
+  font-weight: 720;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.marketing-campaign-stats dd span {
+  grid-area: 1 / 1;
+}
+
+/* The final value reserves its full width and remains available to screen readers. */
+.marketing-stat-final {
+  opacity: 0;
 }
 
 .marketing-setup {

@@ -10,7 +10,9 @@ import {
   WalletCards,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { CampaignStats } from "./CampaignStats";
 import { HeroTutorial } from "./HeroTutorial";
+import { PromoVideo } from "./PromoVideo";
 import "./marketing.css";
 
 const sampleEnquiries = [
@@ -50,9 +52,9 @@ export function MarketingContent() {
               <Link className="button button-outline marketing-button" to="/pricing">See marketing plans</Link>
             </div>
           </div>
-
-          <HeroTutorial />
         </div>
+
+        <PromoVideo />
 
         <ul className="marketing-wrap marketing-trust" aria-label="How we work">
           <li><ShieldCheck size={20} /> Your dealership owns its ad accounts</li>
@@ -107,6 +109,8 @@ export function MarketingContent() {
             </div>
           </article>
         </div>
+        <CampaignStats />
+        <HeroTutorial />
       </section>
 
       <section className="marketing-wrap marketing-section" id="how-it-works" aria-labelledby="setup-title">
