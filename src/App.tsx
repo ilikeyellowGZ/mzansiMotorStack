@@ -38,6 +38,7 @@ import { formatMoney, marketingPlans, performancePartnership, type MarketingPlan
 import { AcceptInvitePage, AccountPage, ClerkLogoutButton, ClerkProtected, ClerkSignInPage, ClerkSignUpPage, InviteStaffPage } from "./auth/ClerkAuth";
 import { useAuth } from "@clerk/react";
 import { AssistantHost } from "./assistant/AssistantHost";
+import { AdCarousel } from "./marketing/AdCarousel";
 import { MarketingContent } from "./marketing/MarketingContent";
 import { Brand } from "./brand/Brand";
 
@@ -154,6 +155,7 @@ function Landing() {
       <main>
         <MarketingContent />
         <ContactSection />
+        <AdCarousel />
       </main>
       <PublicFooter onHome />
     </div>

@@ -1,0 +1,151 @@
+.vehicle-carousel {
+  display: grid;
+  grid-template-columns: 1fr 3fr;
+  align-items: center;
+  gap: var(--space-8);
+  padding-block: var(--brand-section-space);
+}
+
+.vehicle-carousel .marketing-section-heading {
+  margin: 0;
+  text-align: left;
+}
+
+.vehicle-arrows {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+
+.vehicle-arrows button,
+.vehicle-play {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--brand-border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--pine);
+  transition: background-color var(--duration-control);
+}
+
+.vehicle-carousel button {
+  cursor: pointer;
+}
+
+.vehicle-carousel :focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.vehicle-track {
+  --columns: 3;
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% + var(--space-4)) / var(--columns) - var(--space-4));
+  gap: var(--space-4);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vehicle-track {
+    scroll-behavior: smooth;
+  }
+}
+
+.vehicle-slide {
+  position: relative;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: var(--brand-card-radius);
+  background: var(--ink);
+  scroll-snap-align: start;
+}
+
+.vehicle-slide button,
+.vehicle-slide img,
+.vehicle-slide video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+}
+
+.vehicle-slide :focus-visible {
+  outline-offset: -4px;
+}
+
+.vehicle-play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  padding-left: 3px;
+}
+
+.vehicle-caption {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-12) var(--space-4) var(--space-5);
+  background: linear-gradient(transparent, rgb(0 0 0 / 82%));
+  color: var(--surface);
+  font-size: var(--type-14);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.vehicle-caption strong {
+  font-size: var(--type-16);
+}
+
+@media (hover: hover) {
+  .vehicle-arrows button:hover,
+  .vehicle-slide button:hover .vehicle-play {
+    background: var(--lime);
+  }
+}
+
+@media (max-width: 980px) {
+  .vehicle-carousel {
+    grid-template-columns: 1fr 2fr;
+  }
+
+  .vehicle-track {
+    --columns: 2;
+  }
+}
+
+@media (max-width: 760px) {
+  .vehicle-carousel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+
+  .vehicle-carousel .marketing-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    max-width: none;
+  }
+
+  .vehicle-arrows {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .vehicle-track {
+    grid-auto-columns: min(86%, 320px);
+  }
+}
