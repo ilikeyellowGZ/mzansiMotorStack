@@ -113,7 +113,7 @@
   .app-topbar .searchbox kbd { display: none; }
   .app-shell ~ .assistant-host { inset: 10px 12px auto auto; }
   .app-shell ~ .assistant-host .assistant-launcher { width: 44px; height: 44px; box-shadow: none; }
-  .app-shell ~ .assistant-host .assistant-launcher svg { width: 21px; }
+  .app-shell ~ .assistant-host .assistant-launcher svg { width: 22px; height: 22px; }
   .app-shell ~ .assistant-host .assistant-loading { inset: 52px 0 auto auto; }
 
   .preview-banner {
@@ -234,7 +234,6 @@
   .contact-copy > p { font-size: var(--type-16); color: var(--ink-soft); }
   .contact-side-note, .contact-disclaimer { font-size: var(--type-12); color: var(--ink-soft); }
   .contact-form :is(input, textarea)::placeholder { color: var(--ink-soft); }
-  .public-site .site-footer { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 
   .wizard-page .auth-main { min-width: 0; padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .wizard-page :is(.wizard-content, .wizard-choice-card, .review-section) { overflow-wrap: anywhere; }

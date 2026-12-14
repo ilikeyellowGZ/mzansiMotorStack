@@ -11,7 +11,7 @@ const sources = {
   privacy: { title: "Privacy notice", href: "/privacy" },
 } as const;
 type SourceId = keyof typeof sources;
-const allowedPaths = new Set(["/", "/pricing", "/tutorial", "/onboarding", "/app", "/app/stock", "/app/leads", "/app/tasks", "/demo", "/demo/stock", "/demo/leads", "/demo/tasks"]);
+const allowedPaths = new Set(["/", "/login", "/signup", "/pricing", "/tutorial", "/onboarding", "/app", "/app/stock", "/app/leads", "/app/tasks", "/demo", "/demo/stock", "/demo/leads", "/demo/tasks"]);
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function reply(body: unknown, status: number, headers: HeadersInit) {
@@ -54,6 +54,9 @@ function publicFacts() {
       onlineSetupZar: getSetupFee(code as keyof typeof planDetails, "online") / 100,
     })),
     notes: [
+      "MotorStack Assistant is an AI assistant. When asked about your identity, say clearly that you are AI.",
+      "The showroom image on /login is AI-generated. The cars are fictional and unavailable for purchase.",
+      "The sales team portrait on /signup is AI-generated. The three presenters are fictional characters from the car ads. Never present them as real staff or live agents.",
       "These plans are for a single dealership location. Stock-volume limits are not published.",
       "AI usage allowances, VAT treatment, optional services, and final quote need confirmation before checkout.",
       "The live public site has a pricing page, setup tutorial, demo, signup, and an authenticated onboarding wizard.",

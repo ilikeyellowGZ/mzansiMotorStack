@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Maximize2, MessageCircle, Minimize2, RotateCcw, Send, UserRound, X } from "lucide-react";
+import { assistantIcons } from "./assistantIcons";
 import { Link, useLocation } from "react-router-dom";
 import { hasApprovedLegalNotices } from "../lib/config";
 import { emptyAnswers, formatMoney, normaliseWebsiteUrl, type SetupMethod } from "../lib/onboarding";
@@ -9,6 +9,30 @@ import { loadThread, saveThread, type ChatItem } from "./assistantStorage";
 
 const greeting = "Hi, I’m MotorStack’s AI assistant. I can help you choose a plan or get your dealership set up. What would you like to do?";
 const opening: ChatItem = { id: "greeting", role: "assistant", text: greeting };
+
+function aiDisclosure(question: string, path: string) {
+  const text = question.toLowerCase().replace(/’/g, "'").replace(/[?!.]+$/, "").trim();
+  if (/^(who are you|are you (an? )?(ai|bot|human|real|real person))$/.test(text)) {
+    return "I’m MotorStack’s AI assistant. I can help you choose a plan, set up your dealership or request a reply from the team.";
+  }
+  const page = path.split("/")[1];
+  if (page !== "login" && page !== "signup") return;
+  if (/^is (this|it|that) (ai|ai-generated)$/.test(text)) {
+    return "Yes. I’m MotorStack’s AI assistant, and the image on this page is AI-generated too.";
+  }
+  if (page === "login") {
+    if (/^is (this|that|the) (photo|image|picture|showroom|car) (real|ai|ai-generated)$/.test(text)) {
+      return "The showroom image is AI-generated. The cars shown are illustrative and aren’t listed for sale.";
+    }
+    return;
+  }
+  const asksWho = /^(who('s| is) in the (photo|image|picture|portrait)|who are (they|these people|the presenters))$/.test(text);
+  const asksAboutPeople = /^are (they|these|these people|the presenters|the people in the photo) (real|real people|ai|ai-generated)$/.test(text);
+  const asksAboutImage = /^is (this|that|the) (photo|image|picture|portrait|sales team) (real|ai|ai-generated)$/.test(text);
+  if (asksWho || asksAboutPeople || asksAboutImage) {
+    return "The sales team portrait is AI-generated. It shows three fictional presenters from our car ads.";
+  }
+}
 const stepQuestions = ["", "", "What dealership details should I add?", "What should I add for my website and social pages?", "Should I set up myself or request assistance?", "Which plan fits my team?", "How do I request assisted setup?", "What should I review before submitting?"];
 
 function suggestions(path: string, step: number | null) {
@@ -96,6 +120,7 @@ function SetupPanel({ identity, path, onDone }: { identity: string; path: string
 
 export default function AssistantWidget({ identity, open, onClose }: { identity: string; open: boolean; onClose: () => void }) {
   const location = useLocation();
+  const { ArrowDown, ArrowUp, Maximize2, MessageCircle, Minimize2, RotateCcw, Send, UserRound, X } = assistantIcons(location.pathname);
   const [messages, setMessages] = useState<ChatItem[]>([opening]);
   const [threadId, setThreadId] = useState<string>(() => crypto.randomUUID());
   const [draft, setDraft] = useState("");
@@ -191,6 +216,11 @@ export default function AssistantWidget({ identity, open, onClose }: { identity:
     if (/\b(password|one.time password|otp|api key|bank (account|details)|identity document)\b/i.test(text)) { setError("Please use the secure account or billing screens for sensitive details. Don’t enter them in chat."); return; }
     const next = append(messages, { id: crypto.randomUUID(), role: "user", text: text.slice(0, 800) });
     wasAtBottom.current = true; setMessages(next); setDraft(""); setSetupOpen(false);
+    const disclosure = aiDisclosure(text, location.pathname);
+    if (disclosure) {
+      setMessages(append(next, { id: crypto.randomUUID(), role: "assistant", text: disclosure }));
+      return;
+    }
     if (/\b(?:talk|speak|connect|handoff)\b.{0,40}\b(?:person|human|agent|representative|someone|team|support)\b|\b(?:human|person|agent|representative)\s+(?:help|support)\b/i.test(text)) {
       setMessages(append(next, { id: crypto.randomUUID(), role: "assistant", text: "I can pass a reviewed request to the team. Please check the details below before sending it." }));
       startEnquiry("person", next);

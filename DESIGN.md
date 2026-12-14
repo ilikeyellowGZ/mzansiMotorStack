@@ -59,7 +59,7 @@ Public content uses the same 1,200px measure across routes. The workspace header
 
 ### Sign-in and sign-up
 
-The supplied reference informs a two-column layout within a 1,216px measure. Place the compact road mark, 38px page heading, and flat Clerk form on the left. On the right, use a 16px-corner panel with mint, amber, and pale blue behind road-inspired lines. Anchor dealership copy in a white panel at the bottom. At 780px and below, show the form in a single column with 24px side gutters on phones.
+Sign-in and sign-up share a two-column layout within a 1,216px measure and the public footer. Place the compact road mark, 38px page heading, and flat Clerk form on the left. On the right, use the green coupe in the showroom for sign-in and the sales team portrait for sign-up. Both images have 16px corners, a visible AI disclosure and light text over a pine fade. At 780px and below, stack the image below the form with 24px side gutters on phones.
 
 Use the paper canvas, white controls, ink text, and muted ink for secondary text. Pine marks primary actions, links, and visible keyboard focus. Inputs, submit actions, and connected social options have a minimum height of 44px. Place Clerk's available social options after the form. Clerk provides verification and recovery steps. Use the same page shell for loading and missing configuration.
 

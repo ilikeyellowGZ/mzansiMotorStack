@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Download, FileSpreadsheet, ShieldCheck, Upload } from "lucide-react";
+import { ArrowForward, Download, TableView, VerifiedUser, Upload } from "../brand/CrmIcons";
 import {
   MAX_CSV_BYTES, defaultMapping, importFields, mapCsvRows, parseCsv,
   templateCsv, type ImportResult, type ImportType, type ParsedCsv,
@@ -34,7 +34,7 @@ function rowLabel(row: Record<string, string | number>, type: ImportType) {
 function ImportHistory({ history }: { history: ImportHistoryItem[] }) {
   return <section className="panel import-history" aria-labelledby="import-history-title">
     <div className="panel-header"><div><span className="panel-kicker">THIS DEALERSHIP</span><h2 id="import-history-title">Recent imports</h2></div></div>
-    {history.length ? <div className="import-review-list"><table><thead><tr><th>File</th><th>Type</th><th>Date</th><th>Imported</th><th>Skipped</th></tr></thead><tbody>{history.map(job => <tr key={job.id}><td><FileSpreadsheet size={15} /> {job.file_name}</td><td>{typeLabels[job.import_type as ImportType] || job.import_type}</td><td>{importDateFormatter.format(new Date(job.created_at))}</td><td>{job.valid_rows}</td><td>{job.invalid_rows + job.duplicate_rows}</td></tr>)}</tbody></table></div> : <p>No imports yet. Use a template to prepare your first file.</p>}
+    {history.length ? <div className="import-review-list"><table><thead><tr><th>File</th><th>Type</th><th>Date</th><th>Imported</th><th>Skipped</th></tr></thead><tbody>{history.map(job => <tr key={job.id}><td><TableView size={18} /> {job.file_name}</td><td>{typeLabels[job.import_type as ImportType] || job.import_type}</td><td>{importDateFormatter.format(new Date(job.created_at))}</td><td>{job.valid_rows}</td><td>{job.invalid_rows + job.duplicate_rows}</td></tr>)}</tbody></table></div> : <p>No imports yet. Use a template to prepare your first file.</p>}
   </section>;
 }
 
@@ -53,7 +53,7 @@ function ImportReview({ result, completed, mappedRows, type, organizationName, b
     <div className="import-summary" aria-label="Import summary"><span><b>{result.total}</b>Total</span><span><b>{completed ? result.imported : result.valid}</b>{completed ? "Imported" : "Ready"}</span><span><b>{result.duplicate}</b>Duplicates skipped</span><span><b>{result.invalid}</b>Invalid</span></div>
     <div className="import-review-list"><table><thead><tr><th>CSV row</th><th>Record</th><th>Status</th><th>Reason</th></tr></thead><tbody>{result.rows.map(row => <tr key={row.row_number}><td>{row.row_number + 1}</td><td>{rowLabel(mappedRows[row.row_number - 1] || {}, type)}</td><td><span className={`import-status import-status-${row.status}`}>{row.status === "valid" ? "Ready" : row.status === "imported" ? "Imported" : row.status === "duplicate" ? "Skipped" : "Invalid"}</span></td><td>{row.reason || "—"}</td></tr>)}</tbody></table></div>
     {completed ? <div className="import-actions"><p>{result.imported} records were added to {organizationName}.</p><button type="button" className="button button-outline" onClick={onRestart}>Start another import</button></div>
-      : <div className="import-actions"><p>{result.valid} valid records will be added. Duplicates and invalid rows will be skipped. The server checks again before saving.</p><button type="button" className="button button-primary" disabled={busy || result.valid === 0} onClick={onCommit}>{busy ? "Importing…" : `Import ${result.valid} records`}<ArrowRight size={16} /></button></div>}
+      : <div className="import-actions"><p>{result.valid} valid records will be added. Duplicates and invalid rows will be skipped. The server checks again before saving.</p><button type="button" className="button button-primary" disabled={busy || result.valid === 0} onClick={onCommit}>{busy ? "Importing…" : `Import ${result.valid} records`}<ArrowForward size={18} /></button></div>}
   </section>;
 }
 
@@ -175,7 +175,7 @@ export function ImportPage() {
       <span className="panel-kicker">BRING YOUR RECORDS TOGETHER</span>
       <h2>Import dealership data</h2>
       <p>Start with one CSV for vehicles, customers or leads. Map its columns, review the results, then choose when to add valid records to {context.organizationName}.</p>
-      <div className="import-privacy"><ShieldCheck size={17} /><span>The CSV file stays in this browser. Mapped rows are sent for validation; previews are not saved. Approved records, the file name and import totals are saved.</span></div>
+      <div className="import-privacy"><VerifiedUser size={18} /><span>The CSV file stays in this browser. Mapped rows are sent for validation; previews are not saved. Approved records, the file name and import totals are saved.</span></div>
     </section>
 
     <section className="panel import-setup" aria-labelledby="import-setup-title">
@@ -184,8 +184,8 @@ export function ImportPage() {
         {(["vehicles", "customers", "leads"] as ImportType[]).map(option => <button key={option} type="button" disabled={busy} className={`import-type ${type === option ? "selected" : ""}`} aria-pressed={type === option} onClick={() => changeType(option)}><b>{typeLabels[option]}</b><small>{option === "vehicles" ? "Stock and listing prices" : option === "customers" ? "Contacts and businesses" : "Enquiries with contacts"}</small></button>)}
       </div>
       <div className="import-file-row">
-        <label className="import-file-input"><Upload size={17} /><span>{fileName || "Choose a CSV file"}</span><input type="file" disabled={busy} accept=".csv,text/csv" onChange={event => { void chooseFile(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} /></label>
-        <button type="button" className="button button-outline" onClick={() => downloadTemplate(type)}><Download size={16} /> Download template</button>
+        <label className="import-file-input"><Upload size={18} /><span>{fileName || "Choose a CSV file"}</span><input type="file" disabled={busy} accept=".csv,text/csv" onChange={event => { void chooseFile(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} /></label>
+        <button type="button" className="button button-outline" onClick={() => downloadTemplate(type)}><Download size={18} /> Download template</button>
       </div>
       <p className="import-help">UTF-8 CSV · Up to 500 records and 1 MB per import · Existing records are skipped</p>
     </section>
@@ -196,7 +196,7 @@ export function ImportPage() {
       <div className="import-mapping-grid">
         {fields.map(field => <label key={field.key} className="import-mapping-field"><span>{field.label}{field.required ? " *" : ""}</span><select disabled={busy} value={mapping[field.key] ?? ""} onChange={event => { setMapping(current => ({ ...current, [field.key]: event.target.value })); setPreview(null); setCompleted(null); }}><option value="">{field.required ? "Choose a column" : "Do not import"}</option>{parsed.headers.map(header => <option key={header} value={header}>{header}</option>)}</select></label>)}
       </div>
-      <div className="import-actions"><button type="button" className="button button-dark" disabled={busy} onClick={() => { void showPreview(); }}>{busy ? "Checking records…" : "Preview import"}<ArrowRight size={16} /></button></div>
+      <div className="import-actions"><button type="button" className="button button-dark" disabled={busy} onClick={() => { void showPreview(); }}>{busy ? "Checking records…" : "Preview import"}<ArrowForward size={18} /></button></div>
     </section>}
 
     {error && <div className="import-error" role="alert">{error}</div>}

@@ -131,7 +131,7 @@ export function MarketingContent() {
         </div>
       </section>
 
-      <section className="marketing-wrap marketing-section marketing-faq" aria-labelledby="marketing-faq-title">
+      <section className="marketing-wrap marketing-section marketing-faq" id="faq" aria-labelledby="marketing-faq-title">
         <div className="marketing-section-heading">
           <h2 id="marketing-faq-title">A few things to know.</h2>
           <p>Here’s how the plans, ad spend and CRM demo work.</p>

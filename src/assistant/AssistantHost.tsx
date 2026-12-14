@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useAuth } from "@clerk/react";
-import { MessageCircle, X } from "lucide-react";
+import { assistantIcons } from "./assistantIcons";
 import { matchPath, useLocation } from "react-router-dom";
 import { hasClerkConfig } from "../lib/config";
 import "./assistant.css";
@@ -11,6 +11,7 @@ const greetingKey = "mzansimotorstack.assistant.greeting.v1";
 
 function Host({ identity }: { identity: string }) {
   const { pathname } = useLocation();
+  const { MessageCircle, X } = assistantIcons(pathname);
   const [open, setOpen] = useState(false);
   const [activated, setActivated] = useState(false);
   const [greeting, setGreeting] = useState(() => sessionStorage.getItem(greetingKey) !== "shown");
@@ -18,7 +19,17 @@ function Host({ identity }: { identity: string }) {
   const onHome = pathname === "/";
   const onAuthPage = matchPath("/login/*", pathname) !== null || matchPath("/signup/*", pathname) !== null;
   const showGreeting = !onHome && !onAuthPage && !open && greeting;
-  useEffect(() => { if (showGreeting) sessionStorage.setItem(greetingKey, "shown"); }, [showGreeting]);
+  useEffect(() => {
+    if (!showGreeting) return;
+    sessionStorage.setItem(greetingKey, "shown");
+    const footer = document.querySelector(".site-footer");
+    if (!footer) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setGreeting(false);
+    });
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, [showGreeting, pathname]);
   function show() {
     setActivated(true);
     setOpen(true);

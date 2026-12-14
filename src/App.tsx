@@ -1,28 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Bell,
-  Building2,
-  CarFront,
-  CalendarDays,
-  Check,
-  ChevronDown,
-  Clock3,
-  CircleHelp,
-  Command,
-  Gauge,
-  FileSpreadsheet,
-  LayoutDashboard,
-  LockKeyhole,
-  Menu,
-  MoreHorizontal,
-  Plus,
-  Search,
-  ShieldCheck,
-  UsersRound,
-  X,
-} from "lucide-react";
+import { ArrowRight, Building2, CalendarDays, CarFront, Check, ChevronDown, LockKeyhole, Menu, MessageSquareMore, ShieldCheck, UsersRound, X } from "lucide-react";
+import * as Crm from "./brand/CrmIcons";
 import {
   Link,
   NavLink,
@@ -37,7 +15,7 @@ const OnboardingWizard = lazy(() => import("./onboarding/OnboardingWizard").then
 const ImportPage = lazy(() => import("./imports/ImportPage").then(module => ({ default: module.ImportPage })));
 import { appMode, supabase } from "./lib/config";
 import { formatMoney, marketingPlans, performancePartnership, type MarketingPlanCode } from "./lib/onboarding";
-import { AcceptInvitePage, AccountPage, ClerkLogoutButton, ClerkProtected, ClerkSignInPage, ClerkSignUpPage, InviteStaffPage } from "./auth/ClerkAuth";
+import { AcceptInvitePage, AccountPage, AuthEntryPage, type AuthMode, ClerkLogoutButton, ClerkProtected, InviteStaffPage } from "./auth/ClerkAuth";
 import { useAuth } from "@clerk/react";
 import { AssistantHost } from "./assistant/AssistantHost";
 import { AdCarousel } from "./marketing/AdCarousel";
@@ -505,62 +483,65 @@ function TermsNotice() {
   );
 }
 
-function PublicFooter({ onHome = false }: { onHome?: boolean }) {
+function PublicAuth({ mode }: { mode: AuthMode }) {
   return (
-    <footer className="site-footer page-wrap">
-      <Brand />
-      <span>Dealership operations, with room to grow.</span>
-      <div>
-        <Link to="/pricing">Pricing</Link>
-        <Link to="/tutorial">Tutorial</Link>
-        <Link to="/privacy">Privacy policy</Link>
-        <Link to="/terms">Terms of service</Link>
-        <Link to="/demo">Try demo</Link>
-        <a href={onHome ? "#contact" : "/#contact"}>Contact</a>
+    <div className="public-site public-auth">
+      <AuthEntryPage mode={mode} />
+      <PublicFooter authMode={mode} />
+    </div>
+  );
+}
+
+function PublicFooter({ onHome = false, authMode }: { onHome?: boolean; authMode?: AuthMode }) {
+  const home = onHome ? "" : "/";
+  return (
+    <footer className="site-footer">
+      <div className="marketing-wrap">
+        <div className="footer-grid">
+          <div className="footer-intro">
+            <Brand compact>MzansiMotorStack</Brand>
+            <p>Car ads and sales tools for South African dealerships.</p>
+          </div>
+          <nav aria-labelledby="footer-product">
+            <h2 id="footer-product">Product</h2>
+            {publicSections.map(({ id, label }) => <a key={id} href={`${home}#${id}`}>{label}</a>)}
+            <Link to="/pricing">Pricing</Link>
+          </nav>
+          <nav aria-labelledby="footer-workspace">
+            <h2 id="footer-workspace">Workspace</h2>
+            <Link to="/demo">Try demo <span className="footer-badge">Free</span></Link>
+            {authMode !== "signup" && <Link to="/start">Get started</Link>}
+            {authMode !== "login" && <Link to="/login">Sign in</Link>}
+            <Link to="/tutorial">Setup tutorial</Link>
+          </nav>
+          <nav aria-labelledby="footer-support">
+            <h2 id="footer-support">Support</h2>
+            <a href={`${home}#faq`}>FAQs</a>
+            <a href={`${home}#contact`}>Contact</a>
+            <Link to="/privacy">Privacy policy</Link>
+            <Link to="/terms">Terms of service</Link>
+          </nav>
+        </div>
+        <div className="footer-bottom">
+          <nav aria-label="Explore the demo">
+            <Link to="/demo/stock" aria-label="Stock demo" title="Stock demo"><CarFront size={16} /></Link>
+            <Link to="/demo/leads" aria-label="Leads demo" title="Leads demo"><MessageSquareMore size={16} /></Link>
+            <Link to="/demo/tasks" aria-label="Tasks demo" title="Tasks demo"><CalendarDays size={16} /></Link>
+          </nav>
+          <span className="footer-region">South Africa</span>
+          <small>© {new Date().getFullYear()} MzansiMotorStack</small>
+        </div>
       </div>
-      <small>© 2026 mzansiMotorStack</small>
     </footer>
   );
 }
 
-function CarSketch({ variant }: { variant: "sand" | "green" }) {
-  return (
-    <svg viewBox="0 0 160 70" role="img" aria-label="Vehicle illustration">
-      <path
-        d="M22 47h12l8-18c2-5 6-8 11-8h45c5 0 9 2 13 6l15 15 12 3c3 1 5 3 5 6v4H19v-3c0-3 1-5 3-5Z"
-        fill={variant === "sand" ? "#B29A75" : "#4D7165"}
-      />
-      <path
-        d="m48 30-6 14h42V25H55c-3 0-5 2-7 5Zm42-5v19h39l-14-14c-2-3-5-5-9-5H90Z"
-        fill="#DCE4D8"
-        opacity=".84"
-      />
-      <path
-        d="M30 48h14m65 0h20"
-        stroke="#29342F"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-      <circle cx="49" cy="54" r="8" fill="#27312E" />
-      <circle cx="49" cy="54" r="3" fill="#D4D9D0" />
-      <circle cx="122" cy="54" r="8" fill="#27312E" />
-      <circle cx="122" cy="54" r="3" fill="#D4D9D0" />
-      <path
-        d="m24 46 7-1m103 0 8 2"
-        stroke="#F1D77A"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 const navItems = [
-  { to: "/app", label: "Overview", icon: LayoutDashboard, end: true },
-  { to: "/app/stock", label: "Stock", icon: CarFront },
-  { to: "/app/leads", label: "Leads", icon: UsersRound },
-  { to: "/app/tasks", label: "My day", icon: Check },
-  { to: "/app/imports", label: "Imports", icon: FileSpreadsheet },
+  { to: "/app", label: "Overview", icon: Crm.Dashboard, end: true },
+  { to: "/app/stock", label: "Stock", icon: Crm.DirectionsCar },
+  { to: "/app/leads", label: "Leads", icon: Crm.Group },
+  { to: "/app/tasks", label: "My day", icon: Crm.CalendarToday },
+  { to: "/app/imports", label: "Imports", icon: Crm.TableView },
 ];
 
 type OnboardingRequestSummary = {
@@ -717,7 +698,7 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
             onClick={() => setMenuOpen(false)}
             aria-label="Close menu"
           >
-            <X size={18} />
+            <Crm.Close size={20} />
           </button>
         </div>
         <div className="company-switcher">
@@ -728,7 +709,7 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
             <b>{activeWorkspace?.name || "Mzansi Motors"}</b>
             <small>{activeWorkspace?.branch || "Company workspace"}</small>
           </span>
-          <ChevronDown size={15} />
+          <Crm.ExpandMore size={18} />
         </div>
         <div className="sidebar-label">WORKSPACE</div>
         <nav className="app-nav" aria-label="Workspace navigation">
@@ -742,22 +723,24 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
               }
               onClick={() => setMenuOpen(false)}
             >
-              <item.icon size={17} strokeWidth={1.8} />
-              <span>{item.label}</span>
-              {isPreview && item.label === "Leads" && <i className="nav-count">3</i>}
+              {({ isActive }) => <>
+                <item.icon filled={isActive} />
+                <span>{item.label}</span>
+                {isPreview && item.label === "Leads" && <i className="nav-count">3</i>}
+              </>}
             </NavLink>
           ))}
         </nav>
-        {!isPreview && <Link className="mobile-invite" to="/app/team">Invite staff <ArrowRight size={16} /></Link>}
+        {!isPreview && <Link className="mobile-invite" to="/app/team">Invite staff <Crm.ArrowForward size={18} /></Link>}
         <div className="sidebar-spacer" />
         {isPreview ? <Link className="sidebar-help" to="/demo/components" onClick={() => setMenuOpen(false)}>
-          <span className="help-icon"><CircleHelp size={17} /></span>
+          <span className="help-icon"><Crm.Help size={20} /></span>
           <div><b>Component gallery</b><small>Explore the design system.</small></div>
-          <ArrowUpRight size={14} />
+          <Crm.NorthEast size={16} />
         </Link> : <div className="sidebar-help">
-          <span className="help-icon"><CircleHelp size={17} /></span>
+          <span className="help-icon"><Crm.Help size={20} /></span>
           <div><b>New here?</b><small>Build your workspace as you go.</small></div>
-          <ArrowUpRight size={14} />
+          <Crm.NorthEast size={16} />
         </div>}
         <div className="profile-row">
             <span className="profile-avatar">{profileName ? profileName.split(/\s+/).map(part => part[0]).slice(0, 2).join("").toUpperCase() : "AM"}</span>
@@ -765,12 +748,12 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
               <b>{profileName || (isPreview ? "Alex Morgan" : "Dealership member")}</b>
               <small>{isPreview ? "Workspace owner · Preview" : "Signed-in member"}</small>
           </span>
-            <button className="icon-button account-menu-button" aria-label="Account options" aria-expanded={accountMenu} onClick={() => setAccountMenu(value => !value)}><MoreHorizontal size={18} /></button>
+            <button className="icon-button account-menu-button" aria-label="Account options" aria-expanded={accountMenu} onClick={() => setAccountMenu(value => !value)}><Crm.MoreHoriz size={20} /></button>
             {accountMenu && <div className="account-popover"><Link to="/account">Account settings</Link>{!isPreview && <ClerkLogoutButton />}</div>}
         </div>
       </aside>
       <Link className="workspace-header-cta button button-primary" to={isPreview ? "/demo/tasks" : "/app/team"}>
-        {isPreview ? "Open my day" : "Invite staff"} <ArrowRight size={16} />
+        {isPreview ? "Open my day" : "Invite staff"} <Crm.ArrowForward size={18} />
       </Link>
       </div>
       {menuOpen && (
@@ -791,7 +774,7 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
             aria-controls="workspace-navigation"
             aria-expanded={menuOpen}
           >
-            <Menu size={20} />
+            <Crm.Menu size={22} />
           </button>
           <Brand className="mobile-workspace-brand" />
           <div className="breadcrumbs">
@@ -801,7 +784,7 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
           </div>
           <div className="topbar-actions">
             <div className="searchbox">
-              <Search size={16} />
+              <Crm.Search size={18} />
               <input
                 type="search"
                 aria-label="Search this workspace view"
@@ -810,14 +793,14 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
                 onChange={(e) => setSearch(e.target.value)}
               />
               <kbd>
-                <Command size={10} /> K
+                <Crm.KeyboardCommandKey size={12} /> K
               </kbd>
             </div>
             <button
               className="icon-button notification-button"
               aria-label="Notifications"
             >
-              <Bell size={17} />
+              <Crm.Notifications size={20} />
               <i />
             </button>
             <span className="topbar-avatar">AM</span>
@@ -827,13 +810,13 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
           {isPreview ? <div className="preview-banner">
             <span className="preview-label"><i /> PREVIEW WORKSPACE</span>
             <span>Sample data · Nothing saved</span>
-            <Link to="/start">Get started <ArrowRight size={13} /></Link>
+            <Link to="/start">Get started <Crm.ArrowForward size={16} /></Link>
           </div> : <div className="workspace-state-banner"><span><i /> PRIVATE COMPANY WORKSPACE</span><b>{requestSummary ? requestSummary.status.replaceAll("_", " ") : "Subscription not active"}</b></div>}
           {toast && (
             <div className="preview-toast" role="status">
               {toast}
               <button onClick={() => setToast("")} aria-label="Dismiss">
-                <X size={14} />
+                <Crm.Close size={16} />
               </button>
             </div>
           )}
@@ -854,7 +837,7 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
                 )
               }
             >
-              <Plus size={16} /> Quick action
+              <Crm.Add size={18} /> Quick action
             </Button>}
           </div>
           {isPreview ? (normalizedPath === "/app" ? <Overview /> : normalizedPath === "/app/stock" ? <StockPage search={search} /> : normalizedPath === "/app/leads" ? <LeadsPage search={search} /> : normalizedPath === "/app/components" ? <ComponentGallery /> : <TasksPage search={search} />)
@@ -867,8 +850,10 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
       <nav className="workspace-tabs" aria-label="Workspace shortcuts" inert={menuOpen}>
         {destinations.map(({ to, label, end, icon: Icon }) => (
           <NavLink key={to} to={to} end={end}>
-            <span><Icon size={20} aria-hidden="true" /></span>
-            {label}
+            {({ isActive }) => <>
+              <span><Icon size={24} filled={isActive} /></span>
+              {label}
+            </>}
           </NavLink>
         ))}
       </nav>
@@ -894,27 +879,27 @@ function ProductionWorkspaceHome({ workspace, request, services, appointmentStat
   loading: boolean;
 }) {
   if (loading) return <section className="panel production-loading" role="status">Loading your company setup…</section>;
-  if (!workspace) return <section className="panel production-empty"><span className="metric-icon metric-lime"><Building2 size={18} /></span><h2>Start with your dealership</h2><p>No dealership workspace is linked to this account yet. If you were invited to a team, accept that invitation first.</p><div><Button to="/start">Set up a dealership <ArrowRight size={15} /></Button><Button to="/invite" variant="outline">Accept an invitation</Button></div></section>;
+  if (!workspace) return <section className="panel production-empty"><span className="metric-icon metric-lime"><Crm.Store size={20} /></span><h2>Start with your dealership</h2><p>No dealership workspace is linked to this account yet. If you were invited to a team, accept that invitation first.</p><div><Button to="/start">Set up a dealership <Crm.ArrowForward size={18} /></Button><Button to="/invite" variant="outline">Accept an invitation</Button></div></section>;
   const planName = request?.plan_code ? request.plan_code[0].toUpperCase() + request.plan_code.slice(1) : "No plan selected";
   const serviceLabel: Record<string, string> = { website_review: "Website review", website_build: "Dealership website", social_profile_setup: "Social profile setup", managed_social: "Managed social content" };
   return <>
     <section className="panel production-status-panel">
-      <div className="production-status-head"><span className="production-status-icon"><Building2 size={18} /></span><span><small>YOUR DEALERSHIP</small><b>{workspace.name}</b><em>{workspace.branch}</em></span><span className="pending-pill">{request?.status?.replaceAll("_", " ") || "Setup in progress"}</span></div>
-      <div className="production-payment-note"><LockKeyhole size={16} /><span><b>{request?.payment_status === "paid" ? "Paystack payment verified." : request?.payment_status === "pending" ? "Subscription payment is pending." : "Subscription payment has not started."}</b><small>{request?.payment_status === "paid" ? "Your recurring subscription is active. Service setup still follows the approved scope and schedule." : request?.payment_status === "pending" ? "Complete Paystack checkout to activate this plan." : "Complete Paystack checkout after billing terms and inclusive tax treatment are configured."}</small></span></div>
+      <div className="production-status-head"><span className="production-status-icon"><Crm.Store size={20} /></span><span><small>YOUR DEALERSHIP</small><b>{workspace.name}</b><em>{workspace.branch}</em></span><span className="pending-pill">{request?.status?.replaceAll("_", " ") || "Setup in progress"}</span></div>
+      <div className="production-payment-note"><Crm.Lock size={18} /><span><b>{request?.payment_status === "paid" ? "Paystack payment verified." : request?.payment_status === "pending" ? "Subscription payment is pending." : "Subscription payment has not started."}</b><small>{request?.payment_status === "paid" ? "Your recurring subscription is active. Service setup still follows the approved scope and schedule." : request?.payment_status === "pending" ? "Complete Paystack checkout to activate this plan." : "Complete Paystack checkout after billing terms and inclusive tax treatment are configured."}</small></span></div>
       {request && <div className="live-plan-summary"><div><small>REQUESTED PLAN</small><b>{planName} · {request.billing_interval === "annual" ? "Annual upfront" : "Monthly"}</b></div><div><small>PROPOSED SUBSCRIPTION</small><b>{formatCurrencyMinor(request.subscription_amount_minor)}{request.billing_interval === "monthly" ? " / month" : " / year"}</b></div><div><small>SETUP SERVICE</small><b>{formatCurrencyMinor(request.setup_fee_minor)}{request.setup_installments === 3 ? " · 3 instalments" : ""}</b></div></div>}
       {request?.tax_status === "configuration_required" && <p className="quote-pending">VAT treatment is still being configured, so the displayed prices are not a final payable quote.</p>}
     </section>
-    <section className="panel production-checklist"><div className="panel-header"><div><span className="panel-kicker">A GOOD PLACE TO BEGIN</span><h2>Your first steps</h2></div><span className="tasks-counter">Ready after activation</span></div><div className="production-todo-list"><ProductionTodo title="Add or import vehicles" detail="Owners and managers can now import supported CSV files with duplicate review." /><ProductionTodo title="Capture your first customer enquiry" detail="Your lead workspace opens when the subscription is active." /><ProductionTodo title="Assign a customer follow-up" detail="Keep the next action visible for your team." /><ProductionTodo title="Invite your staff" detail="Team members join this dealership through an invitation." /><ProductionTodo title="Complete your selected service brief" detail="Website and social work needs an agreed scope and customer approval." /></div><Button to="/app/imports" variant="outline">Import records <ArrowRight size={15} /></Button><Button to="/app/team" variant="outline">Manage team access <ArrowRight size={15} /></Button><p className="app-disclaimer">These are setup reminders. No demo records are shown in a production company workspace.</p></section>
-    {(appointmentStatus || services.length > 0) && <section className="panel service-progress-panel"><div className="panel-header"><div><span className="panel-kicker">ASSISTANCE AND OPTIONAL SERVICES</span><h2>Setup progress</h2></div></div>{appointmentStatus && <div className="service-progress-row"><span className="progress-step-icon"><Clock3 size={14} /></span><span><b>Meeting request</b><small>{appointmentStatus === "confirmed" ? "Appointment confirmed" : "Appointment requested · confirmation pending"}</small></span></div>}{services.map(service => <div className="service-progress-row" key={service.service_code}><span className="progress-step-icon"><Clock3 size={14} /></span><span><b>{serviceLabel[service.service_code] ?? service.service_code}</b><small>{service.status.replaceAll("_", " ")} · work does not begin until activation and scope approval</small></span></div>)}<div className="service-progress-row"><span className="progress-step-icon"><LockKeyhole size={14} /></span><span><b>Secure data upload</b><small>Not enabled yet · upload opens after storage setup</small></span></div></section>}
+    <section className="panel production-checklist"><div className="panel-header"><div><span className="panel-kicker">A GOOD PLACE TO BEGIN</span><h2>Your first steps</h2></div><span className="tasks-counter">Ready after activation</span></div><div className="production-todo-list"><ProductionTodo title="Add or import vehicles" detail="Owners and managers can now import supported CSV files with duplicate review." /><ProductionTodo title="Capture your first customer enquiry" detail="Your lead workspace opens when the subscription is active." /><ProductionTodo title="Assign a customer follow-up" detail="Keep the next action visible for your team." /><ProductionTodo title="Invite your staff" detail="Team members join this dealership through an invitation." /><ProductionTodo title="Complete your selected service brief" detail="Website and social work needs an agreed scope and customer approval." /></div><Button to="/app/imports" variant="outline">Import records <Crm.ArrowForward size={18} /></Button><Button to="/app/team" variant="outline">Manage team access <Crm.ArrowForward size={18} /></Button><p className="app-disclaimer">These are setup reminders. No demo records are shown in a production company workspace.</p></section>
+    {(appointmentStatus || services.length > 0) && <section className="panel service-progress-panel"><div className="panel-header"><div><span className="panel-kicker">ASSISTANCE AND OPTIONAL SERVICES</span><h2>Setup progress</h2></div></div>{appointmentStatus && <div className="service-progress-row"><span className="progress-step-icon"><Crm.Schedule size={16} /></span><span><b>Meeting request</b><small>{appointmentStatus === "confirmed" ? "Appointment confirmed" : "Appointment requested · confirmation pending"}</small></span></div>}{services.map(service => <div className="service-progress-row" key={service.service_code}><span className="progress-step-icon"><Crm.Schedule size={16} /></span><span><b>{serviceLabel[service.service_code] ?? service.service_code}</b><small>{service.status.replaceAll("_", " ")} · work does not begin until activation and scope approval</small></span></div>)}<div className="service-progress-row"><span className="progress-step-icon"><Crm.Lock size={16} /></span><span><b>Secure data upload</b><small>Not enabled yet · upload opens after storage setup</small></span></div></section>}
   </>;
 }
 
 function ProductionTodo({ title, detail }: { title: string; detail: string }) {
-  return <div className="production-todo-row"><span className="todo-empty-circle" /><span><b>{title}</b><small>{detail}</small></span><span className="todo-awaiting">Pending</span></div>;
+  return <div className="production-todo-row"><Crm.RadioButtonUnchecked className="todo-empty-circle" size={20} /><span><b>{title}</b><small>{detail}</small></span><span className="todo-awaiting">Pending</span></div>;
 }
 
 function ProductionModuleEmpty({ title, workspace }: { title: string; workspace: Workspace | null }) {
-  return <section className="panel production-empty"><span className="metric-icon metric-lime"><CarFront size={18} /></span><h2>{title}</h2><p>{workspace?.name ? `${workspace.name} has no ${title.toLowerCase()} records yet.` : "No live records are available for this workspace."} This module will show only records loaded from your company workspace; fictional demo data stays on the demo route.</p><Button to="/app">Return to workspace status <ArrowRight size={15} /></Button></section>;
+  return <section className="panel production-empty"><span className="metric-icon metric-lime"><Crm.DirectionsCar size={20} /></span><h2>{title}</h2><p>{workspace?.name ? `${workspace.name} has no ${title.toLowerCase()} records yet.` : "No live records are available for this workspace."} This module will show only records loaded from your company workspace; fictional demo data stays on the demo route.</p><Button to="/app">Return to workspace status <Crm.ArrowForward size={18} /></Button></section>;
 }
 
 function formatCurrencyMinor(amount: number) {
@@ -925,10 +910,10 @@ function Overview() {
   return (
     <>
       <div className="metric-grid">
-        <MetricCard to="/demo/stock" label="Vehicles in stock" value="24" trend="3 added this month" icon={<CarFront size={17} />} tone="pine" />
-        <MetricCard to="/demo/leads" label="Open enquiries" value="08" trend="3 need a follow-up" icon={<UsersRound size={17} />} tone="mint" />
-        <MetricCard to="/demo/tasks" label="Appointments today" value="04" trend="Next one at 10:30" icon={<CalendarDays size={17} />} tone="gold" />
-        <MetricCard to="/demo/tasks" label="Tasks to complete" value="06" trend="2 are due today" icon={<Check size={17} />} tone="paper" />
+        <MetricCard to="/demo/stock" label="Vehicles in stock" value="24" trend="3 added this month" icon={<Crm.GarageHome size={22} />} tone="pine" />
+        <MetricCard to="/demo/leads" label="Open enquiries" value="08" trend="3 need a follow-up" icon={<Crm.Group size={22} />} tone="mint" />
+        <MetricCard to="/demo/tasks" label="Appointments today" value="04" trend="Next one at 10:30" icon={<Crm.CalendarMonth size={22} />} tone="gold" />
+        <MetricCard to="/demo/tasks" label="Tasks to complete" value="06" trend="2 are due today" icon={<Crm.TaskAlt size={22} />} tone="paper" />
       </div>
       <div className="dashboard-grid">
         <section className="panel performance-panel" aria-labelledby="activity-heading">
@@ -949,8 +934,8 @@ function Overview() {
               </div>
             </div>
             <div className="activity-summary">
-              <div><span>New enquiries</span><b>18</b><small><ArrowUpRight size={13} /> Across the week</small></div>
-              <div><span>Follow-ups done</span><b>32</b><small><Check size={13} /> Across the week</small></div>
+              <div><span>New enquiries</span><b>18</b><small><Crm.NorthEast size={16} /> Across the week</small></div>
+              <div><span>Follow-ups done</span><b>32</b><small><Crm.Check size={16} /> Across the week</small></div>
             </div>
           </div>
           <p className="chart-summary">Sample activity totals for the preview week. Bars show daily workspace activity.</p>
@@ -958,7 +943,7 @@ function Overview() {
         <section className="panel attention-panel" aria-labelledby="attention-heading">
           <div className="panel-header">
             <div><span className="panel-kicker">MAKE THE MOST OF TODAY</span><h2 id="attention-heading">Needs your attention</h2></div>
-            <Button to="/demo/tasks" variant="quiet">View all <ArrowRight size={14} /></Button>
+            <Button to="/demo/tasks" variant="quiet">View all <Crm.ArrowForward size={16} /></Button>
           </div>
           <div className="attention-list">
             <TaskRow initials="TN" person="Thandi Ndlovu" detail="New enquiry - Toyota Corolla Cross" time="12 min ago" status="New lead" />
@@ -966,15 +951,15 @@ function Overview() {
             <TaskRow initials="SK" person="Sihle Khumalo" detail="Vehicle prep - Ford EcoSport" time="Due today" status="In progress" />
           </div>
           <div className="attention-bottom">
-            <span className="attention-clock"><Gauge size={15} /> Your team's next step, at a glance.</span>
-            <Link to="/demo/tasks">Open my day <ArrowUpRight size={13} /></Link>
+            <span className="attention-clock"><Crm.Speed size={18} /> Your team's next step, at a glance.</span>
+            <Link to="/demo/tasks">Open my day <Crm.NorthEast size={16} /></Link>
           </div>
         </section>
       </div>
       <section className="panel stock-panel dashboard-stock-panel" aria-labelledby="recent-stock-heading">
         <div className="panel-header">
           <div><span className="panel-kicker">INVENTORY | PREVIEW</span><h2 id="recent-stock-heading">Recently added</h2></div>
-          <Button to="/demo/stock" variant="quiet">View stock <ArrowRight size={14} /></Button>
+          <Button to="/demo/stock" variant="quiet">View stock <Crm.ArrowForward size={16} /></Button>
         </div>
         <div className="stock-list">
           <StockRow name="Volkswagen Polo" detail="2021 - 1.0 TSI Comfortline" price="R 239 900" swatch="sand" />
@@ -1000,13 +985,13 @@ function ComponentGallery() {
         <div><span className="panel-kicker">MZANSIMOTORSTACK | FOUNDATIONS</span><h2>Built for a clearer day at the dealership</h2><p>On phones, switch views with the bottom tabs and use the menu for account options.</p></div>
       </section>
       <div className="gallery-grid">
-        <section className="panel gallery-panel"><div className="panel-header"><div><span className="panel-kicker">ACTIONS</span><h2>Buttons and links</h2></div></div><div className="gallery-actions"><Button to="/demo">Primary action <ArrowRight size={15} /></Button><Button to="/demo/stock" variant="dark">Open stock</Button><Button to="/demo/leads" variant="outline">Secondary action</Button><Button to="/demo/tasks" variant="quiet">Quiet action</Button></div></section>
+        <section className="panel gallery-panel"><div className="panel-header"><div><span className="panel-kicker">ACTIONS</span><h2>Buttons and links</h2></div></div><div className="gallery-actions"><Button to="/demo">Primary action <Crm.ArrowForward size={18} /></Button><Button to="/demo/stock" variant="dark">Open stock</Button><Button to="/demo/leads" variant="outline">Secondary action</Button><Button to="/demo/tasks" variant="quiet">Quiet action</Button></div></section>
         <section className="panel gallery-panel"><div className="panel-header"><div><span className="panel-kicker">FIELDS</span><h2>Search and selection</h2></div></div><label className="gallery-field">Vehicle or customer<input type="search" placeholder="e.g. Corolla Cross" /></label><label className="gallery-field">Stock status<select defaultValue="available"><option value="available">Available</option><option value="prep">In preparation</option><option value="reserved">Reserved</option></select></label></section>
         <section className="panel gallery-panel"><div className="panel-header"><div><span className="panel-kicker">STATUS</span><h2>Clear state labels</h2></div></div><div className="gallery-statuses"><span className="table-status status-available"><i />Available</span><span className="table-status status-reserved"><i />Reserved</span><span className="task-status status-new">New enquiry</span><span className="task-status status-progress">In preparation</span></div></section>
-        <section className="panel gallery-panel"><div className="panel-header"><div><span className="panel-kicker">RECORDS</span><h2>Vehicle summary</h2></div><span className="task-status status-available">Available</span></div><div className="gallery-vehicle"><div className="stock-vehicle stock-green"><CarSketch variant="green" /></div><div><b>Toyota Corolla Cross</b><span>2022 - 1.8 XS CVT</span></div><strong>R 319 900</strong></div></section>
-        <section className="panel gallery-panel gallery-wide"><div className="panel-header"><div><span className="panel-kicker">FEEDBACK</span><h2>Save and empty states</h2></div></div><div className="gallery-feedback" role="status"><Check size={16} /><span><b>Changes saved</b><small>Your vehicle details are up to date.</small></span></div><div className="gallery-empty"><CarFront size={18} /><b>No vehicles match this search</b><span>Try a different model or clear the stock filter.</span></div></section>
+        <section className="panel gallery-panel"><div className="panel-header"><div><span className="panel-kicker">RECORDS</span><h2>Vehicle summary</h2></div><span className="task-status status-available">Available</span></div><div className="gallery-vehicle"><div className="stock-vehicle stock-green"><Crm.DirectionsCar filled size={26} /></div><div><b>Toyota Corolla Cross</b><span>2022 - 1.8 XS CVT</span></div><strong>R 319 900</strong></div></section>
+        <section className="panel gallery-panel gallery-wide"><div className="panel-header"><div><span className="panel-kicker">FEEDBACK</span><h2>Save and empty states</h2></div></div><div className="gallery-feedback" role="status"><Crm.Check size={18} /><span><b>Changes saved</b><small>Your vehicle details are up to date.</small></span></div><div className="gallery-empty"><Crm.DirectionsCar size={20} /><b>No vehicles match this search</b><span>Try a different model or clear the stock filter.</span></div></section>
         <section className="panel gallery-panel"><div className="panel-header"><div><span className="panel-kicker">METRICS</span><h2>Quiet performance summary</h2></div></div><div className="gallery-metrics"><div><span>Available stock</span><b>18</b></div><div><span>Open enquiries</span><b>08</b></div><div><span>Price total</span><b>R 4.8m</b></div></div><div className="gallery-chart" role="img" aria-label="Illustrative weekly enquiry activity chart"><i style={{ height: "42%" }} /><i style={{ height: "68%" }} /><i style={{ height: "54%" }} /><i style={{ height: "78%" }} /><i style={{ height: "60%" }} /><i style={{ height: "91%" }} /><i style={{ height: "72%" }} /></div><div className="gallery-legend"><span><i />Enquiries this week</span><span>Illustrative preview values</span></div></section>
-        <section className="panel gallery-panel"><div className="panel-header"><div><span className="panel-kicker">ACTIVITY</span><h2>Record history and checklist</h2></div><button className="icon-button" aria-label="More activity options"><MoreHorizontal size={17} /></button></div><ol className="gallery-timeline"><li><i /><span><b>New enquiry received</b><small>Thandi Ndlovu · Toyota Corolla Cross · Today, 09:12</small></span></li><li><i /><span><b>Viewing scheduled</b><small>Tomorrow, 14:30 · Dealership floor</small></span></li></ol><div className="gallery-checklist"><span><Check size={14} /> Confirm buyer details</span><span><i /> Prepare vehicle for viewing</span></div><button className="button button-outline" disabled>Save changes</button></section>
+        <section className="panel gallery-panel"><div className="panel-header"><div><span className="panel-kicker">ACTIVITY</span><h2>Record history and checklist</h2></div><button className="icon-button" aria-label="More activity options"><Crm.MoreHoriz size={20} /></button></div><ol className="gallery-timeline"><li><i /><span><b>New enquiry received</b><small>Thandi Ndlovu · Toyota Corolla Cross · Today, 09:12</small></span></li><li><i /><span><b>Viewing scheduled</b><small>Tomorrow, 14:30 · Dealership floor</small></span></li></ol><div className="gallery-checklist"><span><Crm.Check size={16} /> Confirm buyer details</span><span><Crm.RadioButtonUnchecked size={18} /> Prepare vehicle for viewing</span></div><button className="button button-outline" disabled>Save changes</button></section>
       </div>
       <GalleryExtended />
     </div>
@@ -1024,20 +1009,20 @@ function GalleryExtended() {
       <section className="panel gallery-panel">
         <div className="panel-header"><div><span className="panel-kicker">NAVIGATION</span><h2>Menus and overlays</h2></div></div>
         <div className="gallery-actions">
-          <details className="gallery-menu"><summary className="button button-outline">Record actions <ChevronDown size={16} /></summary><div><Link to="/demo/stock">View stock</Link><Link to="/demo/leads">View enquiries</Link></div></details>
+          <details className="gallery-menu"><summary className="button button-outline">Record actions <Crm.ExpandMore size={18} /></summary><div><Link to="/demo/stock">View stock</Link><Link to="/demo/leads">View enquiries</Link></div></details>
           <button className="button button-outline" onClick={() => drawerRef.current?.showModal()}>Open drawer</button>
           <button className="button button-dark" onClick={() => dialogRef.current?.showModal()}>Open dialog</button>
-          <span className="gallery-tooltip-wrap"><button className="icon-button" aria-label="About preview data" aria-describedby="gallery-tooltip"><CircleHelp size={18} /></button><span id="gallery-tooltip" role="tooltip">Gallery records are illustrative.</span></span>
+          <span className="gallery-tooltip-wrap"><button className="icon-button" aria-label="About preview data" aria-describedby="gallery-tooltip"><Crm.Help size={20} /></button><span id="gallery-tooltip" role="tooltip">Gallery records are illustrative.</span></span>
         </div>
         <p className="gallery-hint">Press Escape to close either overlay.</p>
       </section>
       <section className="panel gallery-panel">
         <div className="panel-header"><div><span className="panel-kicker">FEEDBACK</span><h2>Alerts and system states</h2></div></div>
-        <div className="gallery-state gallery-state-error" role="alert"><X size={16} /><span><b>Could not save</b><small>Check the highlighted fields and try again.</small></span></div>
-        <div className="gallery-state"><LockKeyhole size={16} /><span><b>Owner access required</b><small>Only an owner can invite staff.</small></span></div>
-        <div className="gallery-state" role="status"><Clock3 size={16} /><span><b>Loading records</b><small>Getting the latest stock list…</small></span></div>
+        <div className="gallery-state gallery-state-error" role="alert"><Crm.Close size={18} /><span><b>Could not save</b><small>Check the highlighted fields and try again.</small></span></div>
+        <div className="gallery-state"><Crm.Lock size={18} /><span><b>Owner access required</b><small>Only an owner can invite staff.</small></span></div>
+        <div className="gallery-state" role="status"><Crm.Schedule size={18} /><span><b>Loading records</b><small>Getting the latest stock list…</small></span></div>
         <button className="button button-outline" onClick={() => setToast("Preview changes saved")}>Show toast</button>
-        {toast && <div className="gallery-toast" role="status"><Check size={16} /> {toast}<button className="icon-button" aria-label="Dismiss toast" onClick={() => setToast("")}><X size={16} /></button></div>}
+        {toast && <div className="gallery-toast" role="status"><Crm.Check size={18} /> {toast}<button className="icon-button" aria-label="Dismiss toast" onClick={() => setToast("")}><Crm.Close size={18} /></button></div>}
       </section>
       <section className="panel gallery-panel gallery-wide">
         <div className="panel-header"><div><span className="panel-kicker">DATA</span><h2>Table, selection and pagination</h2></div></div>
@@ -1046,7 +1031,7 @@ function GalleryExtended() {
       </section>
     </div>
     <dialog ref={dialogRef} className="gallery-dialog" aria-labelledby="gallery-dialog-title"><form method="dialog"><span className="panel-kicker">PREVIEW DIALOG</span><h2 id="gallery-dialog-title">Confirm this action</h2><p>This example will not change dealership data.</p><div className="gallery-actions"><button type="submit" className="button button-outline">Cancel</button><button type="submit" className="button button-primary">Confirm preview</button></div></form></dialog>
-    <dialog ref={drawerRef} className="gallery-dialog gallery-drawer" aria-labelledby="gallery-drawer-title"><form method="dialog"><div className="panel-header"><h2 id="gallery-drawer-title">Record details</h2><button type="submit" className="icon-button" aria-label="Close drawer"><X size={18} /></button></div><p>Toyota Corolla Cross</p><p>2022 · 1.8 XS CVT · R 319 900</p><span className="table-status status-available">Available</span></form></dialog>
+    <dialog ref={drawerRef} className="gallery-dialog gallery-drawer" aria-labelledby="gallery-drawer-title"><form method="dialog"><div className="panel-header"><h2 id="gallery-drawer-title">Record details</h2><button type="submit" className="icon-button" aria-label="Close drawer"><Crm.Close size={20} /></button></div><p>Toyota Corolla Cross</p><p>2022 · 1.8 XS CVT · R 319 900</p><span className="table-status status-available">Available</span></form></dialog>
   </>;
 }
 
@@ -1071,7 +1056,7 @@ function MetricCard({
       <span className="metric-label">{label}</span>
       <strong className="metric-value">{value}</strong>
       <span className="metric-trend">{trend}</span>
-      <ArrowUpRight className="metric-arrow" size={15} />
+      <Crm.NorthEast className="metric-arrow" size={18} />
     </Link>
   );
 }
@@ -1101,7 +1086,7 @@ function TaskRow({
         {status}
       </span>
       <time>{time}</time>
-      <ArrowUpRight size={14} className="task-open" />
+      <Crm.NorthEast size={16} className="task-open" />
     </div>
   );
 }
@@ -1119,7 +1104,7 @@ function StockRow({
   return (
     <div className="stock-row">
       <div className={`stock-vehicle stock-${swatch}`}>
-        <CarSketch variant={swatch === "green" ? "green" : "sand"} />
+        <Crm.DirectionsCar filled size={26} />
       </div>
       <div className="stock-model">
         <b>{name}</b>
@@ -1156,7 +1141,7 @@ function CompletionToggle({ task, done, onToggle }: { task: string; done: boolea
       aria-pressed={done}
       onClick={onToggle}
     >
-      <Check size={16} aria-hidden="true" />
+      <Crm.Check size={18} />
     </button>
   );
 }
@@ -1186,10 +1171,10 @@ function StockPage({ search }: { search: string }) {
       <section className="panel data-panel vehicle-records" aria-label="Preview vehicle inventory">
         <div className="data-table-head"><span>VEHICLE</span><span>STOCK STATUS</span><span>ADDED</span><span>ASKING PRICE</span><span /></div>
         {rows.map((row) => <div className="data-table-row" key={row[0]}>
-          <div className="table-vehicle"><div className={`stock-vehicle stock-${row[5]}`}><CarSketch variant={row[5] === "green" ? "green" : "sand"} /></div><span><b>{row[0]}</b><small>{row[1]}</small></span></div>
+          <div className="table-vehicle"><div className={`stock-vehicle stock-${row[5]}`}><Crm.DirectionsCar filled size={26} /></div><span><b>{row[0]}</b><small>{row[1]}</small></span></div>
           <span className={`table-status ${row[2] === "Available" ? "status-available" : row[2] === "Reserved" ? "status-reserved" : "status-progress"}`}><i />{row[2]}</span>
           <span className="table-muted">{row[3]}</span><b className="currency-value">{row[4]}</b>
-          <button className="icon-button" aria-label={`More actions for ${row[0]}`}><MoreHorizontal size={17} /></button>
+          <button className="icon-button" aria-label={`More actions for ${row[0]}`}><Crm.MoreHoriz size={20} /></button>
         </div>)}
         {rows.length === 0 && <div className="table-empty" role="status">No vehicles match this search and filter.</div>}
       </section>
@@ -1223,7 +1208,7 @@ function LeadsPage({ search }: { search: string }) {
     {rows.map((row, i) => <div className="data-table-row lead-table-row" key={row[0]}>
       <div className="lead-person"><span className={`task-avatar lead-color-${i}`}>{row[4]}</span><span><b>{row[0]}</b><small>Buyer enquiry · Preview</small></span></div>
       <span className="lead-car-name">{row[1]}</span><span className={`task-status ${row[2] === "New enquiry" ? "status-new" : row[2] === "Appointment" ? "status-available" : "status-progress"}`}>{row[2]}</span><span className="table-muted">{row[3]}</span>
-      <button className="icon-button" aria-label={`More actions for ${row[0]}`}><MoreHorizontal size={17} /></button>
+      <button className="icon-button" aria-label={`More actions for ${row[0]}`}><Crm.MoreHoriz size={20} /></button>
     </div>)}
     {rows.length === 0 && <div className="table-empty" role="status">No enquiries match this search and filter.</div>}
   </section>;
@@ -1258,7 +1243,7 @@ function TasksPage({ search }: { search: string }) {
         <div><b>{row[0]}</b><span>{row[1]}</span></div>
         <span className="myday-time">{row[2]}</span>
         <span className="task-avatar">{row[3]}</span>
-        <button className="icon-button" aria-label={`More actions for ${row[0]}`}><MoreHorizontal size={17} /></button>
+        <button className="icon-button" aria-label={`More actions for ${row[0]}`}><Crm.MoreHoriz size={20} /></button>
       </div>)}
       {rows.length === 0 && <div className="table-empty" role="status">No tasks match this search.</div>}
     </section>
@@ -1280,6 +1265,8 @@ export default function App() {
       "/privacy": "Privacy policy | mzansiMotorStack",
       "/terms": "Terms of service | mzansiMotorStack",
       "/tutorial": "Setup tutorial | mzansiMotorStack",
+      "/signup": "Create your account | MzansiMotorStack",
+      "/login": "Sign in | MzansiMotorStack",
     };
     document.title = titles[location.pathname] ?? "mzansiMotorStack — Dealership operations, in one place";
   }, [location.pathname]);
@@ -1298,8 +1285,8 @@ export default function App() {
       <Route path="/terms" element={<TermsNotice />} />
       <Route path="/start" element={<Navigate to="/signup" replace />} />
       <Route path="/invite" element={<Navigate to="/accept-invite" replace />} />
-      <Route path="/signup/*" element={<ClerkSignUpPage />} />
-      <Route path="/login/*" element={<ClerkSignInPage />} />
+      <Route path="/signup/*" element={<PublicAuth mode="signup" />} />
+      <Route path="/login/*" element={<PublicAuth mode="login" />} />
       <Route path="/account/*" element={<ClerkProtected><AccountPage /></ClerkProtected>} />
       <Route path="/accept-invite" element={<AcceptInvitePage />} />
       <Route path="/onboarding" element={<ClerkProtected><OnboardingWizard onSubmitted={(name) => setWorkspace({ name, email: "", branch: "Default dealership" })} /></ClerkProtected>} />

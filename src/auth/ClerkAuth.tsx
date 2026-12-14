@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { LogOut } from "lucide-react";
+import { Sparkles } from "lucide-react";
+import { Logout } from "../brand/CrmIcons";
 import { SignIn, SignUp, UserProfile, useAuth, useUser, useClerk } from "@clerk/react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { hasClerkConfig, hasSupabaseConfig, setClerkAccessTokenProvider, supabase } from "../lib/config";
@@ -43,7 +44,7 @@ const authEntryAppearance = {
   options: {
     elevation: "flush",
     socialButtonsPlacement: "bottom",
-    socialButtonsVariant: "iconButton",
+    socialButtonsVariant: "blockButton",
   },
 } as const satisfies React.ComponentProps<typeof SignIn>["appearance"];
 
@@ -80,15 +81,9 @@ export function ClerkSetupRequired() {
   );
 }
 
-export function ClerkSignInPage() {
-  return <AuthEntryPage mode="login" />;
-}
+export type AuthMode = "login" | "signup";
 
-export function ClerkSignUpPage() {
-  return <AuthEntryPage mode="signup" />;
-}
-
-function AuthEntryPage({ mode }: { mode: "login" | "signup" }) {
+export function AuthEntryPage({ mode }: { mode: AuthMode }) {
   const [searchParams] = useSearchParams();
   const redirectUrl = safeInternalPath(searchParams.get("redirect_url"));
   const isSignIn = mode === "login";
@@ -108,7 +103,7 @@ function AuthEntryPage({ mode }: { mode: "login" | "signup" }) {
           <h1 id="auth-entry-heading">{isSignIn ? "Welcome back!" : "Create your account"}</h1>
           <p className="auth-entry-intro">
             {isSignIn
-              ? "Sign in to MzansiMotorStack to manage your vehicle stock, enquiries, and follow-ups in one place."
+              ? "Sign in to your MzansiMotorStack workspace."
               : "Verify your email to continue to dealership setup."}
           </p>
           {!hasClerkConfig ? (
@@ -124,10 +119,20 @@ function AuthEntryPage({ mode }: { mode: "login" | "signup" }) {
           )}
         </section>
 
-        <aside className="auth-entry-panel" aria-labelledby="auth-entry-panel-heading">
-          <div className="auth-entry-panel-copy">
-            <h2 id="auth-entry-panel-heading">Your dealership at a glance</h2>
-            <p>See what’s on the lot, who’s interested, and which follow-ups are due.</p>
+        <aside className="auth-team" aria-labelledby="auth-team-heading">
+          {isSignIn ? (
+            <img src="/marketing/login-showroom.webp" alt="Green coupe in a sunlit showroom overlooking Table Mountain" />
+          ) : (
+            <img src="/marketing/sales-team.webp" alt="Three car ad presenters together in a showroom" />
+          )}
+          <div>
+            <span className="auth-team-disclosure">
+              <Sparkles size={16} aria-hidden="true" /> {isSignIn ? "AI-generated showroom" : "AI-generated presenters"}
+            </span>
+            <h2 id="auth-team-heading">{isSignIn ? "Your dealership at a glance" : "One workspace for your sales team"}</h2>
+            <p>{isSignIn
+              ? "Check your stock, review new enquiries and see who needs a call today."
+              : "See which cars are available, who’s helping each buyer and when to follow up."}</p>
           </div>
         </aside>
       </div>
@@ -142,7 +147,7 @@ export function AccountPage() {
 
 export function ClerkLogoutButton() {
   const clerk = useClerk();
-  return <button onClick={() => void clerk.signOut({ redirectUrl: "/login" })}><LogOut size={14} /> Sign out</button>;
+  return <button onClick={() => void clerk.signOut({ redirectUrl: "/login" })}><Logout size={18} /> Sign out</button>;
 }
 
 export function AcceptInvitePage() {
