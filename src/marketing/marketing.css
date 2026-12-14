@@ -567,6 +567,55 @@
 }
 
 @media (max-width: 760px) {
+  .marketing-hero-layout {
+    padding-block: clamp(44px, 7svh, 64px) var(--space-8);
+  }
+
+  .marketing-hero-copy .brand-label {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-success-text);
+    margin-bottom: var(--space-4);
+  }
+
+  .marketing-hero-copy #marketing-title {
+    font-size: clamp(38px, 12vw, 54px);
+    text-wrap: balance;
+  }
+
+  #marketing-title span {
+    display: inline-block;
+    position: relative;
+    isolation: isolate;
+    color: var(--pine);
+  }
+
+  #marketing-title span::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 73% -1% 3%;
+    background: var(--lime);
+    border-radius: 60% 25% 45% 22%;
+    transform: rotate(-1deg);
+  }
+
+  .marketing-hero-description {
+    max-width: 40ch;
+    text-wrap: pretty;
+  }
+
+  .marketing-actions {
+    margin-top: var(--space-6);
+    gap: var(--space-2);
+  }
+
+  .motor-landing .marketing-actions .marketing-button {
+    min-height: 50px;
+    padding-inline: clamp(12px, 5vw, 24px);
+  }
+
   .marketing-feature-grid,
   .marketing-setup {
     grid-template-columns: minmax(0, 1fr);
@@ -576,32 +625,31 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
     width: fit-content;
-    padding-block: var(--space-3) var(--space-8);
+    padding-block: var(--space-6) var(--space-8);
   }
 
   .marketing-trust li {
     justify-content: flex-start;
   }
+
+  .marketing-trust svg { color: var(--color-success-text); }
+  .marketing-feature-art { aspect-ratio: auto; min-height: 0; }
+  .marketing-feature-ad { aspect-ratio: 3 / 2; }
+  .marketing-feature-crm { padding: var(--space-3); }
+  .marketing-setup { padding: var(--space-6) var(--space-5); gap: var(--space-8); }
+  .marketing-section-heading h2 { text-wrap: balance; }
 }
 
 @media (max-width: 420px) {
-  .marketing-hero-layout {
-    padding-top: var(--space-8);
-  }
+  .marketing-crm-preview { padding: var(--space-3); }
+  .marketing-crm-heading strong { font-size: var(--type-16); }
+  .marketing-ad-caption { bottom: var(--space-2); right: var(--space-2); padding: var(--space-2); }
+}
 
-  .marketing-actions {
-    margin-top: var(--space-6);
-  }
-
-  .motor-landing .marketing-actions .marketing-button {
-    padding-inline: var(--space-3);
-  }
-
-  .marketing-feature-art {
-    min-height: 260px;
-  }
-
-  .marketing-crm-preview {
-    padding: var(--space-3);
-  }
+@media (max-width: 360px) {
+  .marketing-crm-preview li { grid-template-columns: minmax(0, 1fr) auto; }
+  .marketing-initials { display: none; }
+  .marketing-steps li { gap: var(--space-2); }
+  .marketing-hero-copy #marketing-title { font-size: 11.5vw; }
+  .marketing-setup .button.marketing-button { padding-inline: var(--space-3); }
 }

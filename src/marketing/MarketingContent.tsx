@@ -40,7 +40,7 @@ export function MarketingContent() {
         <div className="marketing-wrap marketing-hero-layout">
           <div className="marketing-hero-copy">
             <p className="brand-label"><CarFront size={16} /> For South African dealerships</p>
-            <h1 id="marketing-title">Better car ads.<br />A clearer sales pipeline.</h1>
+            <h1 id="marketing-title">Better car ads.<br />A clearer <span>sales pipeline.</span></h1>
             <p className="marketing-hero-description">
               Showcase your stock on Facebook and Instagram, then manage buyer
               enquiries and follow-ups in one dealership CRM.
@@ -49,7 +49,7 @@ export function MarketingContent() {
               <Link className="button button-dark marketing-button" to="/demo">
                 Explore the CRM <ArrowRight size={17} />
               </Link>
-              <Link className="button button-outline marketing-button" to="/pricing">See marketing plans</Link>
+              <Link className="button button-outline marketing-button" to="/pricing">View plans</Link>
             </div>
           </div>
         </div>

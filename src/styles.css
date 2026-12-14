@@ -2309,8 +2309,8 @@ select:focus-visible {
   border-color: #82976c;
 }
 .task-check.checked {
-  border-color: #d7f26b;
-  background: #d7f26b;
+  border-color: var(--lime);
+  background-color: var(--lime);
 }
 .myday-row > div {
   display: grid;
@@ -4203,10 +4203,13 @@ select:focus-visible {
 @media (max-width: 1100px) {
   .site-header .site-nav, .header-utilities { display: none; }
   .public-menu-toggle { display: grid; margin-left: auto; }
-  .public-mobile-nav.is-open {
+  .public-mobile-nav {
     position: absolute;
     z-index: 30;
     top: calc(var(--header-height) + 8px);
+    max-height: calc(100dvh - var(--header-height) - 40px - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     left: var(--page-gutter);
     right: var(--page-gutter);
     display: grid;
@@ -4218,7 +4221,8 @@ select:focus-visible {
     background: var(--surface);
     box-shadow: var(--shadow-card);
   }
-  .public-mobile-nav a { display: flex; align-items: center; min-height: 44px; padding: 8px 12px; font-size: 14px; font-weight: 700; }
+  .public-mobile-nav a { display: flex; align-items: center; min-height: 44px; padding: 8px; font-size: 14px; font-weight: 700; border-radius: var(--radius-panel); }
+  .public-mobile-nav a:is(:active, :focus-visible) { background: var(--mint); }
   .workspace-header .app-nav-link { padding-inline: 8px; }
 }
 @media (max-width: 760px) {
@@ -4242,7 +4246,7 @@ select:focus-visible {
   .site-header-panel { padding-inline: 6px; }
   .site-header .brand-wordmark { width: 142px; }
   .header-cta.button { padding-inline: 10px; }
-  .public-mobile-nav.is-open { grid-template-columns: 1fr; }
+  .public-mobile-nav { padding: 8px; }
   .hero-actions .button { flex-basis: 100%; }
 }
 

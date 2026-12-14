@@ -101,7 +101,7 @@ export default function AssistantWidget({ identity, open, onClose }: { identity:
   const [draft, setDraft] = useState("");
   const [ready, setReady] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [mobile, setMobile] = useState(() => matchMedia("(max-width: 600px)").matches);
+  const [mobile, setMobile] = useState(() => matchMedia("(max-width: 760px)").matches);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [newMessages, setNewMessages] = useState(false);
@@ -139,7 +139,7 @@ export default function AssistantWidget({ identity, open, onClose }: { identity:
     return () => clearTimeout(timer);
   }, [identity, ready, threadId, messages, draft]);
   useEffect(() => {
-    const media = matchMedia("(max-width: 600px)");
+    const media = matchMedia("(max-width: 760px)");
     const update = () => setMobile(media.matches);
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);

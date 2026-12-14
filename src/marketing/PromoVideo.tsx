@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import "./promo-video.css";
 
 const promoSource = "/marketing/mzansi-motorstack-promo.mp4";
+const compactQuery = "(max-width: 760px), (max-height: 480px) and (pointer: coarse)";
 
 export function PromoVideo() {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -11,6 +12,7 @@ export function PromoVideo() {
   const backdropRef = useRef<HTMLCanvasElement>(null);
   const playbackPreference = useRef<boolean | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [started, setStarted] = useState(false);
   const [muted, setMuted] = useState(true);
 
   useEffect(() => {
@@ -20,13 +22,14 @@ export function PromoVideo() {
     if (!track || !stage || !video) return;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const compact = window.matchMedia(compactQuery);
     const playbackThreshold = 0.25;
     let inView = false;
     let animationFrame = 0;
     let previousProgress = 0;
 
     const updatePlayback = () => {
-      if (inView && (playbackPreference.current ?? !reducedMotion.matches)) {
+      if (inView && (playbackPreference.current ?? !(compact.matches || reducedMotion.matches))) {
         // The play button is available if the browser blocks autoplay.
         void video.play().catch(() => {});
       } else {
@@ -36,12 +39,13 @@ export function PromoVideo() {
 
     const updateProgress = () => {
       animationFrame = 0;
+      if (compact.matches || reducedMotion.matches) return;
       const bounds = track.getBoundingClientRect();
       const stageHeight = stage.clientHeight;
       // Start on approach and reach full size before the sticky stage ends.
       const entrance = stageHeight * 0.42;
       const expansion = entrance + (bounds.height - stageHeight) * 0.65;
-      const progress = reducedMotion.matches ? 0 : Math.min(1, Math.max(0, (entrance - bounds.top) / expansion));
+      const progress = Math.min(1, Math.max(0, (entrance - bounds.top) / expansion));
 
       if (progress !== previousProgress) {
         stage.style.setProperty("--promo-progress", String(progress));
@@ -54,6 +58,13 @@ export function PromoVideo() {
     };
 
     const motionChanged = () => {
+      if (compact.matches || reducedMotion.matches) {
+        window.removeEventListener("scroll", scheduleProgress);
+        size.disconnect();
+      } else {
+        window.addEventListener("scroll", scheduleProgress, { passive: true });
+        size.observe(track);
+      }
       scheduleProgress();
       updatePlayback();
     };
@@ -64,14 +75,14 @@ export function PromoVideo() {
     }, { threshold: playbackThreshold });
     const size = new ResizeObserver(scheduleProgress);
     visibility.observe(video);
-    size.observe(track);
-    window.addEventListener("scroll", scheduleProgress, { passive: true });
+    compact.addEventListener("change", motionChanged);
     reducedMotion.addEventListener("change", motionChanged);
-    scheduleProgress();
+    motionChanged();
 
     return () => {
       cancelAnimationFrame(animationFrame);
       window.removeEventListener("scroll", scheduleProgress);
+      compact.removeEventListener("change", motionChanged);
       reducedMotion.removeEventListener("change", motionChanged);
       visibility.disconnect();
       size.disconnect();
@@ -84,6 +95,8 @@ export function PromoVideo() {
     const context = backdrop?.getContext("2d");
     if (!video || !backdrop || !context || !video.requestVideoFrameCallback) return;
 
+    const staticFrame = window.matchMedia(`${compactQuery}, (prefers-reduced-motion: reduce)`);
+    let frame: number | undefined;
     let lastPaint = -Infinity;
     const paintBackdrop = (now: number) => {
       // A small sample of the decoded frame fills the space around the 16:9 image.
@@ -93,8 +106,16 @@ export function PromoVideo() {
       }
       frame = video.requestVideoFrameCallback(paintBackdrop);
     };
-    let frame = video.requestVideoFrameCallback(paintBackdrop);
-    return () => video.cancelVideoFrameCallback(frame);
+    const updateBackdrop = () => {
+      if (frame !== undefined) video.cancelVideoFrameCallback(frame);
+      frame = staticFrame.matches ? undefined : video.requestVideoFrameCallback(paintBackdrop);
+    };
+    updateBackdrop();
+    staticFrame.addEventListener("change", updateBackdrop);
+    return () => {
+      staticFrame.removeEventListener("change", updateBackdrop);
+      if (frame !== undefined) video.cancelVideoFrameCallback(frame);
+    };
   }, []);
 
   function togglePlayback() {
@@ -112,7 +133,7 @@ export function PromoVideo() {
   return (
     <div className="marketing-promo" ref={trackRef}>
       <div className="marketing-promo-stage" ref={stageRef}>
-        <div className="marketing-promo-frame">
+        <div className={`marketing-promo-frame${started ? " has-started" : ""}`}>
           <div className="marketing-promo-media">
             <canvas ref={backdropRef} className="marketing-promo-backdrop" width={48} height={27} aria-hidden="true" />
             <video
@@ -127,7 +148,7 @@ export function PromoVideo() {
               loop
               muted={muted}
               playsInline
-              onPlay={() => setPlaying(true)}
+              onPlaying={() => { setStarted(true); setPlaying(true); }}
               onPause={() => setPlaying(false)}
             >
               <source src={promoSource} type="video/mp4" />
@@ -142,6 +163,7 @@ export function PromoVideo() {
               onClick={togglePlayback}
             >
               {playing ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
+              <span className="promo-caption">Watch the promo <span>0:40</span></span>
             </button>
             <button
               type="button"

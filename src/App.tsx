@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
   Bell,
   Building2,
   CarFront,
+  CalendarDays,
   Check,
   ChevronDown,
   Clock3,
@@ -29,6 +30,7 @@ import {
   Route,
   Routes,
   useLocation,
+  useNavigationType,
   type LinkProps,
 } from "react-router-dom";
 const OnboardingWizard = lazy(() => import("./onboarding/OnboardingWizard").then(module => ({ default: module.OnboardingWizard })));
@@ -66,6 +68,8 @@ const publicSections = [
 
 function PublicHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const header = useRef<HTMLElement>(null);
   const [headerHidden, setHeaderHidden] = useState(false);
   const location = useLocation();
   const onHome = location.pathname === "/";
@@ -82,13 +86,25 @@ function PublicHeader() {
   useEffect(() => {
     if (!menuOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuButton.current?.focus();
+      }
+    };
+    const closeOutside = (event: Event) => {
+      if (!header.current?.contains(event.target as Node)) setMenuOpen(false);
     };
     window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      window.removeEventListener("keydown", closeOnEscape);
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
   }, [menuOpen]);
   return (
-    <header className={`site-header page-wrap ${headerHidden && !menuOpen ? "site-header-hidden" : ""}`} onFocusCapture={() => setHeaderHidden(false)}>
+    <header ref={header} className={`site-header page-wrap ${headerHidden && !menuOpen ? "site-header-hidden" : ""}`} onFocusCapture={() => setHeaderHidden(false)}>
       <div className="site-header-panel">
         <Brand />
         <nav className="site-nav" aria-label="Main navigation">
@@ -99,7 +115,7 @@ function PublicHeader() {
           <Link to="/demo">Try demo</Link>
           <Link to="/login">Sign in</Link>
         </div>
-        <button className="public-menu-toggle icon-button" type="button" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-controls="public-mobile-nav" aria-expanded={menuOpen} onClick={() => setMenuOpen(value => !value)} onKeyDown={event => { if (event.key === "Escape") setMenuOpen(false); }}>
+        <button ref={menuButton} className="public-menu-toggle icon-button" type="button" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-controls="public-mobile-nav" aria-expanded={menuOpen} onClick={() => setMenuOpen(value => !value)}>
           {menuOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
       </div>
@@ -562,10 +578,11 @@ type OnboardingRequestSummary = {
 
 function AppShell({ workspace, preview = false, identityKey = "" }: { workspace: Workspace | null; preview?: boolean; identityKey?: string }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const openMenu = useRef<HTMLButtonElement>(null);
+  const closeMenu = useRef<HTMLButtonElement>(null);
   const [toast, setToast] = useState("");
   const [accountMenu, setAccountMenu] = useState(false);
   const [search, setSearch] = useState("");
-  const [showSearch, setShowSearch] = useState(false);
   const [liveWorkspace, setLiveWorkspace] = useState<Workspace | null>(null);
   const [requestSummary, setRequestSummary] = useState<OnboardingRequestSummary | null>(null);
   const [serviceRequests, setServiceRequests] = useState<{ service_code: string; status: string }[]>([]);
@@ -578,6 +595,30 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
     ? location.pathname.replace(/^\/demo/, "/app") || "/app"
     : location.pathname;
   const activeWorkspace = isPreview ? workspace : liveWorkspace;
+  const destinations = navItems.filter(item => !isPreview || item.to !== "/app/imports")
+    .map(item => ({ ...item, to: isPreview ? item.to.replace("/app", "/demo") : item.to }));
+  const canSearch = isPreview && ["/app/stock", "/app/leads", "/app/tasks"].includes(normalizedPath);
+
+  useEffect(() => {
+    setSearch("");
+    setMenuOpen(false);
+  }, [normalizedPath]);
+
+  useEffect(() => {
+    if (!menuOpen) {
+      setAccountMenu(false);
+      return;
+    }
+    closeMenu.current?.focus();
+    const trigger = openMenu.current;
+    const desktop = window.matchMedia("(min-width: 761px)");
+    const resetMenu = () => setMenuOpen(false);
+    desktop.addEventListener("change", resetMenu);
+    return () => {
+      desktop.removeEventListener("change", resetMenu);
+      trigger?.focus({ preventScroll: true });
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!menuOpen && !accountMenu) return;
@@ -671,6 +712,7 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
       <div className="sidebar-head">
           <Brand className="brand-light" />
           <button
+            ref={closeMenu}
             className="sidebar-close icon-button"
             onClick={() => setMenuOpen(false)}
             aria-label="Close menu"
@@ -690,10 +732,10 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
         </div>
         <div className="sidebar-label">WORKSPACE</div>
         <nav className="app-nav" aria-label="Workspace navigation">
-          {navItems.filter(item => !isPreview || item.to !== "/app/imports").map((item) => (
+          {destinations.map((item) => (
             <NavLink
               key={item.to}
-              to={isPreview ? item.to.replace("/app", "/demo") : item.to}
+              to={item.to}
               end={"end" in item ? item.end : false}
               className={({ isActive }) =>
                 `app-nav-link ${isActive ? "active" : ""}`
@@ -702,10 +744,11 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
             >
               <item.icon size={17} strokeWidth={1.8} />
               <span>{item.label}</span>
-              {item.label === "Leads" && <i className="nav-count">3</i>}
+              {isPreview && item.label === "Leads" && <i className="nav-count">3</i>}
             </NavLink>
           ))}
         </nav>
+        {!isPreview && <Link className="mobile-invite" to="/app/team">Invite staff <ArrowRight size={16} /></Link>}
         <div className="sidebar-spacer" />
         {isPreview ? <Link className="sidebar-help" to="/demo/components" onClick={() => setMenuOpen(false)}>
           <span className="help-icon"><CircleHelp size={17} /></span>
@@ -737,9 +780,10 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
           onClick={() => setMenuOpen(false)}
         />
       )}
-      <main className="app-main">
-        <header className="app-topbar">
+      <main className="app-main" inert={menuOpen}>
+        <header className={`app-topbar${canSearch ? " with-search" : ""}`}>
           <button
+            ref={openMenu}
             className="mobile-menu icon-button"
             onClick={() => setMenuOpen(true)}
             onKeyDown={event => { if (event.key === "Escape") setMenuOpen(false); }}
@@ -749,21 +793,21 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
           >
             <Menu size={20} />
           </button>
+          <Brand className="mobile-workspace-brand" />
           <div className="breadcrumbs">
             <span>Workspace</span>
             <span>/</span>
             <b>{page.title.replace("Good morning, Alex", "Overview")}</b>
           </div>
           <div className="topbar-actions">
-            <div className={`searchbox ${showSearch ? "search-open" : ""}`}>
+            <div className="searchbox">
               <Search size={16} />
               <input
+                type="search"
                 aria-label="Search this workspace view"
                 placeholder="Search"
                 value={search}
-                onFocus={() => setShowSearch(true)}
                 onChange={(e) => setSearch(e.target.value)}
-                onBlur={() => setShowSearch(false)}
               />
               <kbd>
                 <Command size={10} /> K
@@ -782,8 +826,8 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
         <div className="app-content">
           {isPreview ? <div className="preview-banner">
             <span className="preview-label"><i /> PREVIEW WORKSPACE</span>
-            <span>Sample data only · Nothing is connected or saved</span>
-            <Link to="/start">Create your own <ArrowRight size={13} /></Link>
+            <span>Sample data · Nothing saved</span>
+            <Link to="/start">Get started <ArrowRight size={13} /></Link>
           </div> : <div className="workspace-state-banner"><span><i /> PRIVATE COMPANY WORKSPACE</span><b>{requestSummary ? requestSummary.status.replaceAll("_", " ") : "Subscription not active"}</b></div>}
           {toast && (
             <div className="preview-toast" role="status">
@@ -820,6 +864,14 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
           </div>
         </div>
       </main>
+      <nav className="workspace-tabs" aria-label="Workspace shortcuts" inert={menuOpen}>
+        {destinations.map(({ to, label, end, icon: Icon }) => (
+          <NavLink key={to} to={to} end={end}>
+            <span><Icon size={20} aria-hidden="true" /></span>
+            {label}
+          </NavLink>
+        ))}
+      </nav>
     </div>
   );
 }
@@ -873,10 +925,10 @@ function Overview() {
   return (
     <>
       <div className="metric-grid">
-        <MetricCard label="Vehicles in stock" value="24" trend="3 added this month" icon={<CarFront size={17} />} tone="pine" />
-        <MetricCard label="Open enquiries" value="08" trend="3 need a follow-up" icon={<UsersRound size={17} />} tone="mint" />
-        <MetricCard label="Appointments today" value="04" trend="Next one at 10:30" icon={<Command size={17} />} tone="gold" />
-        <MetricCard label="Tasks to complete" value="06" trend="2 are due today" icon={<Check size={17} />} tone="paper" />
+        <MetricCard to="/demo/stock" label="Vehicles in stock" value="24" trend="3 added this month" icon={<CarFront size={17} />} tone="pine" />
+        <MetricCard to="/demo/leads" label="Open enquiries" value="08" trend="3 need a follow-up" icon={<UsersRound size={17} />} tone="mint" />
+        <MetricCard to="/demo/tasks" label="Appointments today" value="04" trend="Next one at 10:30" icon={<CalendarDays size={17} />} tone="gold" />
+        <MetricCard to="/demo/tasks" label="Tasks to complete" value="06" trend="2 are due today" icon={<Check size={17} />} tone="paper" />
       </div>
       <div className="dashboard-grid">
         <section className="panel performance-panel" aria-labelledby="activity-heading">
@@ -906,7 +958,7 @@ function Overview() {
         <section className="panel attention-panel" aria-labelledby="attention-heading">
           <div className="panel-header">
             <div><span className="panel-kicker">MAKE THE MOST OF TODAY</span><h2 id="attention-heading">Needs your attention</h2></div>
-            <Button to="/app/tasks" variant="quiet">View all <ArrowRight size={14} /></Button>
+            <Button to="/demo/tasks" variant="quiet">View all <ArrowRight size={14} /></Button>
           </div>
           <div className="attention-list">
             <TaskRow initials="TN" person="Thandi Ndlovu" detail="New enquiry - Toyota Corolla Cross" time="12 min ago" status="New lead" />
@@ -915,14 +967,14 @@ function Overview() {
           </div>
           <div className="attention-bottom">
             <span className="attention-clock"><Gauge size={15} /> Your team's next step, at a glance.</span>
-            <Link to="/app/tasks">Open my day <ArrowUpRight size={13} /></Link>
+            <Link to="/demo/tasks">Open my day <ArrowUpRight size={13} /></Link>
           </div>
         </section>
       </div>
       <section className="panel stock-panel dashboard-stock-panel" aria-labelledby="recent-stock-heading">
         <div className="panel-header">
           <div><span className="panel-kicker">INVENTORY | PREVIEW</span><h2 id="recent-stock-heading">Recently added</h2></div>
-          <Button to="/app/stock" variant="quiet">View stock <ArrowRight size={14} /></Button>
+          <Button to="/demo/stock" variant="quiet">View stock <ArrowRight size={14} /></Button>
         </div>
         <div className="stock-list">
           <StockRow name="Volkswagen Polo" detail="2021 - 1.0 TSI Comfortline" price="R 239 900" swatch="sand" />
@@ -945,7 +997,7 @@ function ComponentGallery() {
     <div className="component-gallery">
       <section className="panel gallery-intro">
         <img src="/brand/mzansi-road-mark.png" alt="" width="52" height="52" />
-        <div><span className="panel-kicker">MZANSIMOTORSTACK | FOUNDATIONS</span><h2>Built for a clearer day at the dealership</h2><p>Shared controls use the same pine, lime, warm paper and restrained gold from the brand system.</p></div>
+        <div><span className="panel-kicker">MZANSIMOTORSTACK | FOUNDATIONS</span><h2>Built for a clearer day at the dealership</h2><p>On phones, switch views with the bottom tabs and use the menu for account options.</p></div>
       </section>
       <div className="gallery-grid">
         <section className="panel gallery-panel"><div className="panel-header"><div><span className="panel-kicker">ACTIONS</span><h2>Buttons and links</h2></div></div><div className="gallery-actions"><Button to="/demo">Primary action <ArrowRight size={15} /></Button><Button to="/demo/stock" variant="dark">Open stock</Button><Button to="/demo/leads" variant="outline">Secondary action</Button><Button to="/demo/tasks" variant="quiet">Quiet action</Button></div></section>
@@ -999,6 +1051,7 @@ function GalleryExtended() {
 }
 
 function MetricCard({
+  to,
   label,
   value,
   trend,
@@ -1010,15 +1063,16 @@ function MetricCard({
   trend: string;
   icon: React.ReactNode;
   tone: string;
+  to: string;
 }) {
   return (
-    <article className="metric-card">
+    <Link className="metric-card" to={to}>
       <div className={`metric-icon metric-${tone}`}>{icon}</div>
       <span className="metric-label">{label}</span>
       <strong className="metric-value">{value}</strong>
       <span className="metric-trend">{trend}</span>
       <ArrowUpRight className="metric-arrow" size={15} />
-    </article>
+    </Link>
   );
 }
 function TaskRow({
@@ -1094,16 +1148,15 @@ function ChartBar({
     </div>
   );
 }
-function CompletionToggle({ task }: { task: string }) {
-  const [done, setDone] = useState(false);
+function CompletionToggle({ task, done, onToggle }: { task: string; done: boolean; onToggle: () => void }) {
   return (
     <button
       className={`task-check ${done ? "checked" : ""}`}
-      aria-label={`${done ? "Mark" : "Complete"} ${task}`}
+      aria-label={`Complete ${task}`}
       aria-pressed={done}
-      onClick={() => setDone((value) => !value)}
+      onClick={onToggle}
     >
-      {done && <Check size={12} />}
+      <Check size={16} aria-hidden="true" />
     </button>
   );
 }
@@ -1111,10 +1164,10 @@ function CompletionToggle({ task }: { task: string }) {
 function StockPage({ search }: { search: string }) {
   const [filter, setFilter] = useState("All stock");
   const vehicles = [
-    ["Volkswagen Polo", "1.0 TSI Comfortline ? 2021", "Available", "Today", "R 239 900", "sand"],
-    ["Toyota Corolla Cross", "1.8 XS CVT ? 2022", "Available", "Yesterday", "R 319 900", "green"],
-    ["Ford EcoSport", "1.0 EcoBoost ? 2020", "In preparation", "4 Nov", "R 184 900", "blue"],
-    ["Suzuki Swift", "1.2 GL ? 2022", "Reserved", "3 Nov", "R 169 900", "sand"],
+    ["Volkswagen Polo", "1.0 TSI Comfortline · 2021", "Available", "Today", "R 239 900", "sand"],
+    ["Toyota Corolla Cross", "1.8 XS CVT · 2022", "Available", "Yesterday", "R 319 900", "green"],
+    ["Ford EcoSport", "1.0 EcoBoost · 2020", "In preparation", "4 Nov", "R 184 900", "blue"],
+    ["Suzuki Swift", "1.2 GL · 2022", "Reserved", "3 Nov", "R 169 900", "sand"],
   ];
   const filters = ["All stock", "Available", "In preparation", "Reserved"];
   const rows = vehicles.filter((row) => {
@@ -1126,11 +1179,11 @@ function StockPage({ search }: { search: string }) {
     <>
       <div className="table-toolbar">
         <div className="table-filters" role="group" aria-label="Filter vehicles by stock status">
-          {filters.map((item) => <button key={item} className={`filter-pill ${filter === item ? "active" : ""}`} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}<span>{item === "All stock" ? "24" : item === "Available" ? "18" : item === "In preparation" ? "4" : "2"}</span></button>)}
+          {filters.map((item) => <button key={item} className={`filter-pill ${filter === item ? "active" : ""}`} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}<span>{item === "All stock" ? vehicles.length : vehicles.filter(row => row[2] === item).length}</span></button>)}
         </div>
         <span className="table-result-count" aria-live="polite">{rows.length} shown</span>
       </div>
-      <section className="panel data-panel local-scroll" aria-label="Preview vehicle inventory">
+      <section className="panel data-panel vehicle-records" aria-label="Preview vehicle inventory">
         <div className="data-table-head"><span>VEHICLE</span><span>STOCK STATUS</span><span>ADDED</span><span>ASKING PRICE</span><span /></div>
         {rows.map((row) => <div className="data-table-row" key={row[0]}>
           <div className="table-vehicle"><div className={`stock-vehicle stock-${row[5]}`}><CarSketch variant={row[5] === "green" ? "green" : "sand"} /></div><span><b>{row[0]}</b><small>{row[1]}</small></span></div>
@@ -1159,16 +1212,16 @@ function LeadsPage({ search }: { search: string }) {
     const matchesSearch = `${row[0]} ${row[1]} ${row[2]}`.toLowerCase().includes(search.trim().toLowerCase());
     return matchesFilter && matchesSearch;
   });
-  return <section className="panel data-panel local-scroll" aria-label="Preview customer enquiries">
+  return <section className="panel data-panel lead-records" aria-label="Preview customer enquiries">
     <div className="table-toolbar">
       <div className="table-filters" role="group" aria-label="Filter enquiries by status">
-        {filters.map((item) => <button key={item} className={`filter-pill ${filter === item ? "active" : ""}`} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}<span>{item === "All enquiries" ? "08" : item === "New enquiry" ? "3" : item === "Follow up" ? "5" : "1"}</span></button>)}
+        {filters.map((item) => <button key={item} className={`filter-pill ${filter === item ? "active" : ""}`} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}<span>{item === "All enquiries" ? leads.length : leads.filter(row => row[2] === item).length}</span></button>)}
       </div>
       <span className="table-result-count" aria-live="polite">{rows.length} shown</span>
     </div>
     <div className="data-table-head lead-table-head"><span>PERSON</span><span>INTERESTED IN</span><span>STATUS</span><span>LAST ACTIVITY</span><span /></div>
     {rows.map((row, i) => <div className="data-table-row lead-table-row" key={row[0]}>
-      <div className="lead-person"><span className={`task-avatar lead-color-${i}`}>{row[4]}</span><span><b>{row[0]}</b><small>Buyer enquiry ? Preview</small></span></div>
+      <div className="lead-person"><span className={`task-avatar lead-color-${i}`}>{row[4]}</span><span><b>{row[0]}</b><small>Buyer enquiry · Preview</small></span></div>
       <span className="lead-car-name">{row[1]}</span><span className={`task-status ${row[2] === "New enquiry" ? "status-new" : row[2] === "Appointment" ? "status-available" : "status-progress"}`}>{row[2]}</span><span className="table-muted">{row[3]}</span>
       <button className="icon-button" aria-label={`More actions for ${row[0]}`}><MoreHorizontal size={17} /></button>
     </div>)}
@@ -1177,21 +1230,35 @@ function LeadsPage({ search }: { search: string }) {
 }
 
 function TasksPage({ search }: { search: string }) {
+  const today = new Date();
+  const [completed, setCompleted] = useState<string[]>([]);
   const tasks = [
-    ["Follow up with Liam Moyo", "Volkswagen Polo enquiry ? confirm viewing time", "10:30", "LM"],
-    ["Check in on Ford EcoSport prep", "Workshop update ? Sihle is assigned", "12:00", "SK"],
-    ["Review the new enquiry from Thandi", "Toyota Corolla Cross ? today?s first response", "14:00", "TN"],
+    ["Follow up with Liam Moyo", "Volkswagen Polo enquiry · confirm viewing time", "10:30", "LM"],
+    ["Check in on Ford EcoSport prep", "Workshop update · Sihle is assigned", "12:00", "SK"],
+    ["Review the new enquiry from Thandi", "Toyota Corolla Cross · today’s first response", "14:00", "TN"],
   ];
   const rows = tasks.filter((row) => `${row[0]} ${row[1]}`.toLowerCase().includes(search.trim().toLowerCase()));
+  const nextTask = tasks.find(([name]) => !completed.includes(name));
+  function toggleTask(name: string) {
+    setCompleted(current => current.includes(name) ? current.filter(item => item !== name) : [...current, name]);
+  }
   return <>
     <div className="myday-overview">
-      <div className="day-date-card"><span>SUNDAY</span><b>08</b><small>NOVEMBER 2026</small><div><i /> JOHANNESBURG, SA</div></div>
-      <div className="myday-stats"><div><span>To do today</span><b>06</b><small>Across your workspace</small></div><div><span>Completed</span><b>04</b><small>Nice work so far</small></div><div><span>Coming up next</span><b>10:30</b><small>Buyer follow-up</small></div></div>
+      <div className="day-date-card"><span>{today.toLocaleDateString("en-ZA", { weekday: "long" })}</span><b>{today.getDate()}</b><small>{today.toLocaleDateString("en-ZA", { month: "long", year: "numeric" })}</small><div><i /> JOHANNESBURG, SA</div></div>
+      <div className="myday-stats" aria-live="polite">
+        <div><span>To do today</span><b>{String(6 - completed.length).padStart(2, "0")}</b><small>Across your workspace</small></div>
+        <div><span>Completed</span><b>{String(4 + completed.length).padStart(2, "0")}</b><small>Nice work so far</small></div>
+        <div><span>Coming up next</span><b>{nextTask?.[2] ?? "—"}</b><small>{nextTask?.[0] ?? "No more preview tasks"}</small></div>
+      </div>
     </div>
     <section className="panel myday-panel">
       <div className="panel-header"><div><span className="panel-kicker">A GOOD PLACE TO BEGIN</span><h2>Your next steps</h2></div><span className="tasks-counter">{rows.length} shown</span></div>
       {rows.map((row) => <div className="myday-row" key={row[0]}>
-        <CompletionToggle task={row[0]} /><div><b>{row[0]}</b><span>{row[1]}</span></div><span className="myday-time">{row[2]}</span><span className="task-avatar">{row[3]}</span><button className="icon-button" aria-label={`More actions for ${row[0]}`}><MoreHorizontal size={17} /></button>
+        <CompletionToggle task={row[0]} done={completed.includes(row[0])} onToggle={() => toggleTask(row[0])} />
+        <div><b>{row[0]}</b><span>{row[1]}</span></div>
+        <span className="myday-time">{row[2]}</span>
+        <span className="task-avatar">{row[3]}</span>
+        <button className="icon-button" aria-label={`More actions for ${row[0]}`}><MoreHorizontal size={17} /></button>
       </div>)}
       {rows.length === 0 && <div className="table-empty" role="status">No tasks match this search.</div>}
     </section>
@@ -1202,6 +1269,10 @@ function TasksPage({ search }: { search: string }) {
 export default function App() {
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const location = useLocation();
+  const navigation = useNavigationType();
+  useLayoutEffect(() => {
+    if (navigation !== "POP" && !location.hash) window.scrollTo({ top: 0, behavior: "instant" });
+  }, [location.pathname, location.hash, navigation]);
   useEffect(() => {
     const titles: Record<string, string> = {
       "/": "Car Ads & Dealership CRM | MzansiMotorStack",

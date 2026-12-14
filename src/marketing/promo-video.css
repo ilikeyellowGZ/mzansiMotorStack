@@ -81,15 +81,9 @@
   outline-offset: 2px;
 }
 
-@media (max-width: 760px) and (orientation: portrait) {
-  .marketing-promo-controls {
-    right: 50%;
-    bottom: calc(22% * var(--promo-progress) - (var(--promo-control-size) + var(--space-2)) * (1 - var(--promo-progress)));
-    translate: 50% 0;
-  }
-}
+.promo-caption { display: none; }
 
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce), (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
   .marketing-promo {
     min-height: 0;
   }
@@ -103,10 +97,76 @@
     width: var(--promo-preview-width);
     height: var(--promo-preview-height);
   }
+
+  .marketing-promo-media { border-radius: var(--brand-card-radius); }
+  .marketing-promo-backdrop { display: none; }
 }
 
-@media (prefers-reduced-motion: reduce) and (max-width: 760px) and (orientation: portrait) {
+@media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
   .marketing-promo {
-    padding-bottom: calc(var(--promo-control-size) + var(--space-3));
+    --promo-preview-width: min(600px, calc(100cqw - 2 * var(--page-gutter)), 140svh);
+  }
+
+  /* Reserve the same space for the cover and the player with its controls. */
+  .marketing-promo-frame {
+    height: calc(var(--promo-preview-height) + var(--promo-control-size) + var(--space-3));
+  }
+
+  .marketing-promo-media {
+    height: var(--promo-preview-height);
+    box-shadow: var(--shadow-card);
+  }
+
+  .marketing-promo-controls {
+    inset: auto 0 0;
+    justify-content: center;
+  }
+
+  .marketing-promo-frame:not(.has-started) .marketing-promo-controls {
+    inset: 0;
+  }
+
+  .marketing-promo-frame:not(.has-started) button:first-child {
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    height: 100%;
+    padding: var(--space-4);
+    gap: var(--space-3);
+    border: 0;
+    border-radius: var(--brand-card-radius);
+    background:
+      linear-gradient(transparent 55%, rgb(8 19 15 / 85%)),
+      url("/marketing/dealership-suv.webp") center / cover var(--pine);
+    color: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .marketing-promo-frame:not(.has-started) button:first-child svg {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 13px 12px 13px 14px;
+    border-radius: 50%;
+    color: var(--pine);
+    background: var(--lime);
+    fill: currentColor;
+  }
+
+  .marketing-promo-frame:not(.has-started) .promo-caption {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    font-weight: 700;
+  }
+
+  .promo-caption span { font-size: var(--type-14); font-variant-numeric: tabular-nums; }
+  .marketing-promo-frame:not(.has-started) button:last-child { display: none; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .has-started .marketing-promo-media { animation: promo-in var(--duration-surface) var(--ease-out); }
+    @keyframes promo-in { from { opacity: .6; transform: scale(.98); } }
   }
 }

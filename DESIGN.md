@@ -10,13 +10,13 @@ The [Gradia reference](https://gradia.framer.website/) informs the centered two-
 
 Pricing, the setup tutorial, and legal pages reuse the homepage navigation, footer, backdrop, and content measure. Their introductions and cards use the same type and colour tokens. Sign-in and sign-up share the light split layout below. Other account pages use the wordmark and backdrop with a 24px content card. Onboarding uses the same pine section treatment and quieter rounded panels for forms. CRM headers, actions, and status pills carry the public geometry into the workspace, with 16px panels and a smaller heading scale for data-heavy pages.
 
-The homepage promo starts below the hero actions in a rounded 16:9 frame. As visitors scroll, the frame pins at the top of the viewport, expands to its edges, and scrolls away with the page. The media keeps its original aspect ratio so the supplied on-screen copy stays visible on narrow displays. A blurred sample of the video fills the surrounding space. The promo loops inline and starts muted when it comes into view. Play, pause, and sound controls sit below the image on phones.
+The homepage promo sits below the hero actions. On wider screens the 16:9 frame pins, expands and scrolls away, with a blurred video sample filling the surrounding space. Playback starts muted when the frame comes into view. At 760px and below, and on short touch screens in landscape, the dealership photo doubles as a play button. The video stays in the page flow and plays inline on request. Its controls sit below the image within the space reserved for the cover.
 
 The product walkthrough follows the platform examples in a 16:9 frame. Its Remotion scenes use a paper grid, large animated phrases, close views of the ad and dealership tools, and a dark pine beat for the SMS reminder. Lime text blocks mark actions and outcomes. The campaign results use large tabular figures and a visible sample-data label. Playback loops inline and silently once the player enters view. A play and pause button sits below the frame. A text walkthrough describes each step. With reduced motion, both videos start on their posters and play on request. The promo frame stays in the normal page flow.
 
 The homepage feature grid is followed by a sample campaign results panel. Three tabular figures count up once on entry to the viewport. Reduced-motion users see the final values immediately, and assistive technology reads the final values throughout.
 
-The homepage shows the assistant launcher on its own. On phones it sits at the bottom right to keep the walkthrough’s primary playback control accessible on the left.
+The homepage shows the assistant launcher on its own. On phones the public pages keep the launcher at the bottom right, and the workspace reserves a spot in the top bar. The mobile assistant opens full screen without an automatic greeting overlay.
 
 ## 2. Color
 
@@ -92,7 +92,7 @@ The public pricing page includes three managed-marketing cards, a budget estimat
 
 ## 6. Responsive behavior and data boundaries
 
-Workspace destinations stay reachable in the compact CRM navigation and collapse to an accessible mobile drawer. Dashboard performance and actionable records share a balanced desktop grid and stack on narrow screens. Dense inventory and enquiry records scroll locally instead of forcing whole-page horizontal overflow. Filters and common mobile actions provide comfortable touch targets. Public headers retain section links, pricing, draft legal notices, demo, sign-in and the actual workspace action; the mobile menu and footer also expose the tutorial.
+At 760px and below, the workspace has bottom tabs for its main destinations and a scrollable drawer with account options. The top bar shows search on searchable views. Dashboard panels stack, and inventory and enquiry rows become cards with all statuses, dates and prices visible. Filters wrap into two columns. Dense CSV review and gallery tables scroll within their panels. The public menu and footer include the setup tutorial.
 
 `/demo/*` uses illustrative local fixtures and clearly identifies them as preview data. `/app` uses live setup status and truthful production empty states. Do not move demo fixtures to production or introduce records, calculations, branch selectors, or unsupported workflows that are not implemented. Customer, deal, finance, service, reporting, settings, and calendar features remain outside this implemented-screen design until those modules exist.
 

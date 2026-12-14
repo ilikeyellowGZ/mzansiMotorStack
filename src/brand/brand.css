@@ -465,6 +465,38 @@
 }
 
 @media (max-width: 760px) {
+  .public-site .site-header .brand-wordmark {
+    width: clamp(120px, calc(100vw - 194px), 190px);
+    height: 46px;
+  }
+
+  .public-site .site-header-panel {
+    padding-inline: var(--space-3) var(--space-1);
+    box-shadow: 0 4px 16px rgb(24 33 30 / 5%);
+  }
+
+  .public-site .header-cta.button {
+    height: 52px;
+    padding-inline: var(--space-4);
+  }
+
+  .public-page-intro {
+    padding-block: calc(var(--header-height) + 44px) var(--space-10);
+  }
+
+  .public-site :is(.pricing-detail, .tutorial-bottom, .privacy-next) .button {
+    white-space: normal;
+    text-align: center;
+    padding-block: var(--space-3);
+  }
+
+  .pricing-detail > *, .calculator-field > * { min-width: 0; }
+  .calculator-field input[type="range"] { min-height: 44px; }
+  .calculator-check { min-height: 44px; }
+  .calculator-check input { flex: none; }
+  .public-site .tutorial-banner :is(b, small) { font-size: var(--type-14); line-height: 1.5; }
+  .public-site .tutorial-banner small { color: var(--ink-soft); }
+
   .public-site .site-footer {
     gap: var(--space-2);
   }
@@ -478,7 +510,7 @@
     border: 1px solid var(--brand-border);
     border-radius: var(--brand-pill-radius);
     background: var(--surface);
-    font-size: var(--type-12);
+    font-size: var(--type-14);
   }
 
   .app-shell .app-sidebar {
@@ -494,4 +526,8 @@
   :root {
     --brand-title-size: clamp(34px, 10vw, 42px);
   }
+  .calculator-summary > div { flex-direction: column; gap: var(--space-1); }
+  .calculator-summary strong { text-align: left; }
+  .public-site .pricing-detail { gap: var(--space-5); }
+  .public-site .calculator-summary { margin-top: 0; }
 }
