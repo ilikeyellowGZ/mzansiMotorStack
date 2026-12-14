@@ -16,14 +16,37 @@
   margin-top: calc(-1 * var(--header-height));
   padding-top: var(--header-height);
   border-bottom: 1px solid var(--brand-border);
-  background: var(--brand-backdrop);
+  background: var(--paper);
 }
 
 .marketing-hero-layout {
+  position: relative;
+  isolation: isolate;
   display: grid;
   place-items: center;
-  gap: var(--space-6);
-  padding-block: clamp(var(--space-12), 5vw, 64px) var(--space-6);
+  padding-inline: var(--page-gutter);
+  padding-block: clamp(68px, 7vw, 96px) clamp(48px, 4vw, 64px);
+  background: radial-gradient(ellipse at 50% 45%, var(--surface), transparent 74%);
+}
+
+/* Anchor the landscape to the promo, independent of its scroll duration. */
+.marketing-hero-layout::before {
+  --scene-height: min(62vw, 850px);
+  --scene-overlap: calc(0.29 * var(--scene-height));
+  --sun-radius: min(5.5vw, 90px);
+  content: "";
+  position: absolute;
+  z-index: -1;
+  opacity: 0.23;
+  pointer-events: none;
+  inset: calc(-1 * var(--header-height)) 0 calc(-1 * var(--scene-overlap));
+  background:
+    url("/marketing/cape-road.svg") center bottom / 100% var(--scene-height) no-repeat,
+    radial-gradient(circle var(--sun-radius) at 86.8% 34.7%, #f6d38a 99%, transparent)
+      center bottom / 100% var(--scene-height) no-repeat,
+    radial-gradient(ellipse at 95% 40%, var(--amber), transparent 48%),
+    radial-gradient(ellipse at 0 30%, var(--mint), transparent 54%);
+  mask-image: linear-gradient(to top, transparent, black var(--scene-overlap));
 }
 
 .marketing-hero-copy {
@@ -566,9 +589,20 @@
   line-height: 1.55;
 }
 
+@media (min-width: 761px) and (max-width: 1100px) {
+  .marketing-hero-description {
+    max-width: 48vw;
+  }
+}
+
 @media (max-width: 760px) {
   .marketing-hero-layout {
-    padding-block: clamp(44px, 7svh, 64px) var(--space-8);
+    padding-block: clamp(52px, 8svh, 72px) 72px;
+  }
+
+  .marketing-hero-layout::before {
+    /* Keep the skyline below the actions until it fits beside them. */
+    --scene-overlap: min(0.75 * var(--scene-height) - 64px, 180px);
   }
 
   .marketing-hero-copy .brand-label {

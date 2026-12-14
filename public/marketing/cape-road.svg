@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 830" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="haze" x2="1" y2="0">
+      <stop stop-color="#a7c9ba"/>
+      <stop offset=".42" stop-color="#eaf2e9"/>
+      <stop offset=".65" stop-color="#f5f5f0"/>
+      <stop offset="1" stop-color="#ddc28c"/>
+    </linearGradient>
+    <linearGradient id="valley" x2="1" y2="0">
+      <stop stop-color="#729e8b"/>
+      <stop offset=".5" stop-color="#dbe9ce"/>
+      <stop offset="1" stop-color="#a4af79"/>
+    </linearGradient>
+  </defs>
+
+  <path fill="#fff" opacity=".6" d="M1104 274q66-4 107-2 9-8 34-5 7-4 19 3l49 4zm118 26q71-6 95-4 17-9 38-4l75 8zM0 253l95-5 22-4 37 5 83 4z"/>
+  <path fill="none" stroke="#526a48" opacity=".7" stroke-width="2" stroke-linecap="round" d="M1128 209q6-2 12 4 2-7 10-8m-50 24q6-1 10 3 3-5 7-6m47 5q5-1 8 3 2-5 7-6"/>
+
+  <!-- Flat summit and the ridge tapering into the valley. -->
+  <path fill="url(#haze)" d="M0 343l34-32 11-3 19-21 8-2 21 32 20 12 16-8 9-25 24-5 46 2 29-2 35 3 16 31 18 8 16 27 42 17 25 23 71 28 105 27 141 27 170-20 154-34 51-27 39-2 24-23 30-13 45-7 26-10 32-30 32-14 15-23 13 2 17 33 32 27 29 4 35-23V830H0Z"/>
+  <path fill="#729e8b" opacity=".32" d="M0 346l52-31 16-25-10 31-14 25 39-18 32 12 48-43-13 43 11 21 31-41 10-22-4 50 26-32 12-20 2 49 27-21 10 11 18 39 45 22 42 36L0 488Z"/>
+  <path fill="#fff" opacity=".35" d="M1340 301l-29 52 7 13-47 15 13-29 34-20zm-1082-4 16 6 12 33 27 27 32 18-56-14-29-38z"/>
+  <path fill="url(#haze)" d="M0 373Q104 343 235 400T510 484L774 527Q961 486 1002 471T1177 409Q1246 413 1327 367T1440 339V830H0Z"/>
+  <path fill="url(#valley)" opacity=".7" d="M0 391C148 392 260 486 461 510S787 548 1000 502C1144 476 1184 438 1242 441S1351 383 1440 397V830H0Z"/>
+  <path fill="#f5f5f0" opacity=".55" d="M1440 413Q1355 416 1286 456T1095 513Q1205 490 1267 452T1440 413Z"/>
+  <path fill="url(#valley)" d="M0 435C152 464 134 496 347 511S684 586 965 539Q1118 505 1191 509C1306 515 1366 461 1440 447V830H0Z"/>
+  <path fill="#426f60" opacity=".44" d="M0 500Q57 505 139 541T473 604L992 619C1130 563 1326 528 1440 534V830H0Z"/>
+
+  <!-- The road widens towards the near hillside. -->
+  <path fill="#f5f5f0" d="M346 510C240 514 98 514 98 532S240 546 240 574S66 638 0 725V638C59 597 180 584 180 570S84 552 84 532S240 513 346 510Z"/>
+  <path fill="#507568" d="M346 510C240 514 96 514 96 532S234 547 234 574S62 635 0 715V646C61 601 186 585 186 570S86 551 86 532S240 513 346 510Z"/>
+  <path fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="17 14" d="M0 679C62 615 210 590 210 572S91 549 91 532"/>
+</svg>

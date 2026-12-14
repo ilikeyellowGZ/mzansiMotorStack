@@ -37,7 +37,7 @@ export function MarketingContent() {
   return (
     <>
       <section className="marketing-hero" aria-labelledby="marketing-title">
-        <div className="marketing-wrap marketing-hero-layout">
+        <div className="marketing-hero-layout">
           <div className="marketing-hero-copy">
             <p className="brand-label"><CarFront size={16} /> For South African dealerships</p>
             <h1 id="marketing-title">Better car ads.<br />A clearer <span>sales pipeline.</span></h1>
