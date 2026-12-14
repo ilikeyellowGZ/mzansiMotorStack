@@ -22,6 +22,12 @@ npm test
 npm run build
 ```
 
+## Homepage car ads
+
+The original videos are grouped by model in [videos/originals](videos/originals/). The homepage uses the web copies and poster images in [public/marketing/vehicle-videos](public/marketing/vehicle-videos/).
+
+To add an ad, save its web video and poster with the same base name, such as `polo-life.mp4` and `polo-life.jpg`. Use that base name as the `id` in [AdCarousel.tsx](src/marketing/AdCarousel.tsx). The list sets the display order, titles and durations.
+
 ## Edit the homepage walkthrough
 
 Run `npm run video:studio` to open `DealershipWalkthrough` in Remotion Studio. Its scenes are in [DealershipWalkthrough.tsx](src/remotion/DealershipWalkthrough.tsx).

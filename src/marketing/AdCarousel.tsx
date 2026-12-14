@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import "./vehicle-carousel.css";
 
 const ads = [
+  { id: "polo-life", title: "VW Polo Life", duration: "0:27" },
   { id: "audi-s3", title: "Audi S3", duration: "0:25" },
   { id: "quest-subtitled", title: "Toyota Corolla Quest", duration: "0:34" },
   { id: "polo", title: "Volkswagen Polo", duration: "0:34" },
