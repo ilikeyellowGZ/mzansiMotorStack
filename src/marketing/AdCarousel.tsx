@@ -7,7 +7,8 @@ const ads = [
   { id: "audi-s3", title: "Audi S3", duration: "0:25" },
   { id: "quest-subtitled", title: "Toyota Corolla Quest", duration: "0:34" },
   { id: "polo", title: "Volkswagen Polo", duration: "0:34" },
-  { id: "quest-walkaround", title: "Quest walkaround", duration: "0:34" },
+  { id: "bmw-135i", title: "BMW 135i", duration: "0:25" },
+  { id: "vw-tiguan", title: "VW Tiguan", duration: "0:34" },
 ];
 
 export function AdCarousel() {
