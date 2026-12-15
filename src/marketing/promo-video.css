@@ -104,11 +104,12 @@
 
 @media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
   .marketing-promo {
-    --promo-preview-width: min(600px, calc(100cqw - 2 * var(--page-gutter)), 140svh);
+    --promo-preview-width: min(600px, calc(100cqw - 2 * var(--page-gutter)), calc((100svh - var(--promo-control-size) - var(--space-6)) * 4 / 5));
   }
 
   /* Reserve the same space for the cover and the player with its controls. */
   .marketing-promo-frame {
+    --promo-preview-height: calc(var(--promo-preview-width) * 5 / 4);
     height: calc(var(--promo-preview-height) + var(--promo-control-size) + var(--space-3));
   }
 
@@ -123,7 +124,8 @@
   }
 
   .marketing-promo-frame:not(.has-started) .marketing-promo-controls {
-    inset: 0;
+    inset: 0 0 auto;
+    height: var(--promo-preview-height);
   }
 
   .marketing-promo-frame:not(.has-started) button:first-child {
@@ -135,11 +137,8 @@
     gap: var(--space-3);
     border: 0;
     border-radius: var(--brand-card-radius);
-    background:
-      linear-gradient(transparent 55%, rgb(8 19 15 / 85%)),
-      url("/marketing/dealership-suv.webp") center / cover var(--pine);
+    background: linear-gradient(transparent 55%, rgb(8 19 15 / 85%));
     color: var(--surface);
-    box-shadow: var(--shadow-card);
   }
 
   .marketing-promo-frame:not(.has-started) button:first-child svg {

@@ -2,7 +2,6 @@ import { Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import "./promo-video.css";
 
-const promoSource = "/marketing/mzansi-motorstack-promo.mp4";
 const compactQuery = "(max-width: 760px), (max-height: 480px) and (pointer: coarse)";
 
 export function PromoVideo() {
@@ -11,6 +10,9 @@ export function PromoVideo() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const backdropRef = useRef<HTMLCanvasElement>(null);
   const playbackPreference = useRef<boolean | null>(null);
+  const resumeAt = useRef(0);
+  const [isCompact, setIsCompact] = useState(() => window.matchMedia(compactQuery).matches);
+  const promo = isCompact ? "/marketing/hero-mobile" : "/marketing/hero-desktop";
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
   const [muted, setMuted] = useState(true);
@@ -26,10 +28,10 @@ export function PromoVideo() {
     const playbackThreshold = 0.25;
     let inView = false;
     let animationFrame = 0;
-    let previousProgress = 0;
+    let previousProgress = -1;
 
     const updatePlayback = () => {
-      if (inView && (playbackPreference.current ?? !(compact.matches || reducedMotion.matches))) {
+      if (inView && (playbackPreference.current ?? !(isCompact || reducedMotion.matches))) {
         // The play button is available if the browser blocks autoplay.
         void video.play().catch(() => {});
       } else {
@@ -39,7 +41,7 @@ export function PromoVideo() {
 
     const updateProgress = () => {
       animationFrame = 0;
-      if (compact.matches || reducedMotion.matches) return;
+      if (isCompact || reducedMotion.matches) return;
       const bounds = track.getBoundingClientRect();
       const stageHeight = stage.clientHeight;
       // Start on approach and reach full size before the sticky stage ends.
@@ -57,8 +59,15 @@ export function PromoVideo() {
       if (!animationFrame) animationFrame = requestAnimationFrame(updateProgress);
     };
 
+    const layoutChanged = () => {
+      // A second resize can happen before the new cut has loaded.
+      if (video.readyState >= HTMLMediaElement.HAVE_METADATA) resumeAt.current = video.currentTime;
+      setStarted(false);
+      setIsCompact(compact.matches);
+    };
+
     const motionChanged = () => {
-      if (compact.matches || reducedMotion.matches) {
+      if (isCompact || reducedMotion.matches) {
         window.removeEventListener("scroll", scheduleProgress);
         size.disconnect();
       } else {
@@ -75,19 +84,19 @@ export function PromoVideo() {
     }, { threshold: playbackThreshold });
     const size = new ResizeObserver(scheduleProgress);
     visibility.observe(video);
-    compact.addEventListener("change", motionChanged);
+    compact.addEventListener("change", layoutChanged);
     reducedMotion.addEventListener("change", motionChanged);
     motionChanged();
 
     return () => {
       cancelAnimationFrame(animationFrame);
       window.removeEventListener("scroll", scheduleProgress);
-      compact.removeEventListener("change", motionChanged);
+      compact.removeEventListener("change", layoutChanged);
       reducedMotion.removeEventListener("change", motionChanged);
       visibility.disconnect();
       size.disconnect();
     };
-  }, []);
+  }, [isCompact]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -141,18 +150,23 @@ export function PromoVideo() {
               id="marketing-promo-video"
               className="marketing-promo-video"
               aria-label="MzansiMotorStack promo"
-              width={1280}
-              height={720}
-              poster="/marketing/mzansi-motorstack-promo-poster.jpg"
+              width={isCompact ? 864 : 1920}
+              height={1080}
+              src={`${promo}.mp4`}
+              poster={`${promo}.jpg`}
               preload="none"
               loop
               muted={muted}
               playsInline
+              onLoadedMetadata={event => {
+                if (resumeAt.current) event.currentTarget.currentTime = resumeAt.current;
+                resumeAt.current = 0;
+              }}
+              onEmptied={() => setPlaying(false)}
               onPlaying={() => { setStarted(true); setPlaying(true); }}
               onPause={() => setPlaying(false)}
             >
-              <source src={promoSource} type="video/mp4" />
-              <a href={promoSource}>Download the MzansiMotorStack promo</a>
+              <a href={`${promo}.mp4`}>Download the MzansiMotorStack promo</a>
             </video>
           </div>
           <div className="marketing-promo-controls">
@@ -163,7 +177,7 @@ export function PromoVideo() {
               onClick={togglePlayback}
             >
               {playing ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
-              <span className="promo-caption">Watch the promo <span>0:40</span></span>
+              <span className="promo-caption">Watch the promo <span>0:32</span></span>
             </button>
             <button
               type="button"
