@@ -10,13 +10,13 @@ The [Gradia reference](https://gradia.framer.website/) informs the centered two-
 
 Pricing, the setup tutorial, and legal pages reuse the homepage navigation, footer, backdrop, and content measure. Their introductions and cards use the same type and colour tokens. Sign-in and sign-up share the light split layout below. Other account pages use the wordmark and backdrop with a 24px content card. Onboarding uses the same pine section treatment and quieter rounded panels for forms. CRM headers, actions, and status pills carry the public geometry into the workspace, with 16px panels and a smaller heading scale for data-heavy pages.
 
-The homepage promo sits below the hero actions. On wider screens the 16:9 frame pins, expands and scrolls away, with a blurred video sample filling the surrounding space. Playback starts muted when the frame comes into view. At 760px and below, and on short touch screens in landscape, the 4:5 mobile promo uses its opening frame as a play button. The video stays in the page flow and plays inline on request. Its controls sit below the video once playback starts.
+The homepage promo sits below the hero actions and starts playing muted inline when it comes into view. As visitors scroll, the frame pins, expands to fill the viewport and then scrolls away. Portrait screens up to 760px wide use the 4:5 video. Landscape and wider screens use the 16:9 video. A blurred sample fills the space around the video so the full picture stays visible. Visitors can tap play if their browser blocks autoplay.
 
 The product walkthrough follows the platform examples in a 16:9 frame. Its Remotion scenes use a paper grid, large animated phrases, close views of the ad and dealership tools, and a dark pine beat for the SMS reminder. Lime text blocks mark actions and outcomes. The campaign results use large tabular figures and a visible sample-data label. Playback loops inline and silently once the player enters view. A play and pause button sits below the frame. A text walkthrough describes each step. With reduced motion, both videos start on their posters and play on request. The promo frame stays in the normal page flow.
 
 The homepage feature grid is followed by a sample campaign results panel. Three tabular figures count up once on entry to the viewport. Reduced-motion users see the final values immediately, and assistive technology reads the final values throughout.
 
-The homepage shows the assistant launcher on its own. On phones the public pages keep the launcher at the bottom right, and the workspace reserves a spot in the top bar. The mobile assistant opens full screen without an automatic greeting overlay.
+The homepage shows the assistant launcher on its own. Public pages keep it at the bottom left. On phones the workspace places it on the left of the top bar, with the menu on the right. The mobile assistant opens full screen without an automatic greeting overlay.
 
 ## 2. Color
 

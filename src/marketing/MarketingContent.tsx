@@ -69,7 +69,7 @@ export function MarketingContent() {
           <p>Promote the vehicles you want to sell and give your sales team a clear view of the enquiries that come in.</p>
         </div>
         <div className="marketing-feature-grid">
-          <article className="marketing-feature" id="car-ads" aria-labelledby="car-ads-title">
+          <article className="marketing-feature" aria-labelledby="car-ads-title">
             <div className="marketing-feature-art marketing-feature-ad">
               <img src="/marketing/campaign-suv.webp" alt="White crossover on a dealership forecourt" width="960" height="640" loading="lazy" decoding="async" />
               <div className="marketing-ad-caption">

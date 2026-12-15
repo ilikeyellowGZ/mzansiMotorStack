@@ -88,6 +88,7 @@ function PublicHeader() {
         <nav className="site-nav" aria-label="Main navigation">
           {publicSections.map(({ id, label }) => <a href={`${onHome ? "" : "/"}#${id}`} key={id}>{label}</a>)}
           <NavLink to="/pricing">Pricing</NavLink>
+          <NavLink to="/contact">Contact</NavLink>
         </nav>
         <div className="header-utilities">
           <Link to="/demo">Try demo</Link>
@@ -101,6 +102,7 @@ function PublicHeader() {
       <nav id="public-mobile-nav" className={`public-mobile-nav ${menuOpen ? "is-open" : ""}`} aria-label="Mobile navigation" hidden={!menuOpen}>
         {publicSections.map(({ id, label }) => <a href={`${onHome ? "" : "/"}#${id}`} key={id} onClick={() => setMenuOpen(false)}>{label}</a>)}
         <Link to="/pricing" onClick={() => setMenuOpen(false)}>Pricing</Link>
+        <NavLink to="/contact" onClick={() => setMenuOpen(false)}>Contact</NavLink>
         <Link to="/demo" onClick={() => setMenuOpen(false)}>Try demo</Link>
         <Link to="/tutorial" onClick={() => setMenuOpen(false)}>Setup tutorial</Link>
         <Link to="/privacy" onClick={() => setMenuOpen(false)}>Privacy policy</Link>
@@ -143,12 +145,13 @@ function Landing() {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash]);
 
+  if (hash === "#contact") return <Navigate to="/contact" replace />;
+
   return (
     <div className="landing motor-landing public-site">
       <PublicHeader />
       <main>
         <MarketingContent />
-        <ContactSection />
         <AdCarousel />
       </main>
       <PublicFooter onHome />
@@ -198,7 +201,7 @@ function Pricing() {
           </div>
           <div className="calculator-summary"><div><span>Marketing subscription</span><strong>{formatMoney(plan.monthly)}<small>/month</small></strong></div><div><span>Advertising budget</span><strong>{formatMoney(adBudget)}<small>/month to Meta</small></strong></div><div className="summary-total"><span>Estimated first month</span><strong>{formatMoney(firstMonth)}</strong></div><div className="summary-total"><span>Estimated three-month commitment</span><strong>{formatMoney(threeMonth)}</strong></div><p>Estimates in ZAR. VAT, messaging usage and other usage-based charges may apply. Advertising spend is never revenue earned by mzansiMotorStack.</p></div>
         </section>
-        <section className="pricing-detail partnership" aria-labelledby="partnership-title"><div><span className="panel-kicker">CUSTOM PARTNERSHIP</span><h2 id="partnership-title">Performance Partnership.</h2><p>For dealerships that want part of the management fee tied to verified outcomes. Subject to approval and a signed agreement.</p><a className="button button-dark" href="/#contact">Request a Performance Partnership <ArrowRight size={16} /></a></div><ul><li><span>Management fee</span><strong>{formatMoney(performancePartnership.monthly)}/month</strong></li><li><span>Verified vehicle sale commission</span><strong>{formatMoney(performancePartnership.commissionPerSale)} per sale</strong></li><li><span>Included</span><strong>2 videos · 1 Meta campaign · CRM follow-up</strong></li><li><span>Agreement</span><strong>{performancePartnership.minimumMonths}-month minimum</strong></li></ul></section>
+        <section className="pricing-detail partnership" aria-labelledby="partnership-title"><div><span className="panel-kicker">CUSTOM PARTNERSHIP</span><h2 id="partnership-title">Performance Partnership.</h2><p>For dealerships that want part of the management fee tied to verified outcomes. Subject to approval and a signed agreement.</p><Button variant="dark" to="/contact">Request a Performance Partnership <ArrowRight size={16} /></Button></div><ul><li><span>Management fee</span><strong>{formatMoney(performancePartnership.monthly)}/month</strong></li><li><span>Verified vehicle sale commission</span><strong>{formatMoney(performancePartnership.commissionPerSale)} per sale</strong></li><li><span>Included</span><strong>2 videos · 1 Meta campaign · CRM follow-up</strong></li><li><span>Agreement</span><strong>{performancePartnership.minimumMonths}-month minimum</strong></li></ul></section>
         <section className="pricing-detail website-services" aria-labelledby="website-title"><div><span className="panel-kicker">WEBSITE SERVICES</span><h2 id="website-title">A better digital forecourt.</h2><p>Starter and Growth can add a dealership website. Premium includes required setup. Ongoing hosting and maintenance are quoted separately from development.</p></div><ul>{["Vehicle inventory listings", "Enquiry forms and WhatsApp integration", "Lead capture connected to CRM", "Analytics and mobile-responsive design"].map(item => <li key={item}><span><Check size={16} /> {item}</span></li>)}</ul></section>
         <section className="pricing-detail pricing-notes" aria-labelledby="notes-title"><div><span className="panel-kicker">FAIR USE</span><h2 id="notes-title">Clear scope, honest expectations.</h2></div><ul><li>Additional AI videos and extra revisions can be purchased separately.</li><li>High-volume SMS, WhatsApp and email messaging may carry usage charges.</li><li>Packages have limited deliverables and campaign-management scope; there are no unlimited generations or revisions.</li><li>No package guarantees a number of leads or sales. Commissions apply only to verified qualifying sales under the signed agreement.</li></ul></section>
         <section className="pricing-faq" aria-labelledby="faq-title"><span className="panel-kicker">QUESTIONS, ANSWERED</span><h2 id="faq-title">Pricing without the fine print fog.</h2>{["Is advertising included in the monthly subscription?", "How much should I spend on Facebook and Instagram ads?", "Do I need a website?", "What happens after the three-month agreement?", "Who owns the advertising accounts?", "Can I purchase extra videos?", "Is the CRM included and how are leads tracked?", "Can I pay based on vehicle sales?", "Are sales guaranteed and what happens if I cancel?"].map((question, i) => <details key={question}><summary>{question}<ChevronDown size={16} /></summary><p>{["No. Your budget is paid separately to Meta and is never treated as our revenue.", `Starter begins at ${formatMoney(marketingPlans.starter.adMin)}. Growth is typically R3,000–R7,500 and Premium R7,500–R20,000+. We’ll tune this to your stock and goals.`, "Only Premium requires it. Starter and Growth can add one with inventory, enquiry, WhatsApp, CRM and analytics features.", "The service continues month-to-month after the minimum term unless you cancel under the agreement.", "You do. We manage campaigns with your permission; the accounts and data remain yours.", "Yes, subject to availability and a separate quote.", "CRM is included in all three plans, with lead tracking and increasing levels of automation.", "Yes. Apply for the Performance Partnership; it is custom and approval-based.", "No leads or sales are guaranteed. Cancellation follows the notice terms in your signed agreement."][i]}</p></details>)}</section>
@@ -207,84 +210,94 @@ function Pricing() {
   );
 }
 
-function ContactSection() {
+function ContactPage() {
   const [notice, setNotice] = useState(false);
   return (
-    <section className="contact-section" id="contact">
-      <div className="page-wrap contact-wrap">
-        <div className="contact-copy">
-          <div className="eyebrow">
-            <span className="eyebrow-dot" /> Let’s talk about your setup
-          </div>
-          <h2>A better start begins with a conversation.</h2>
-          <p>
-            Tell us a little about your dealership and what you’d like to make
-            easier. This preview form will show its validation, but it won’t
-            send or save your message.
-          </p>
-          <div className="contact-side-note">
-            <ShieldCheck size={16} /> Your details stay in this browser preview.
-          </div>
-        </div>
-        <form
-          className="contact-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setNotice(true);
-          }}
-        >
-          <label className="field">
-            <span>Your name</span>
-            <input
-              required
-              name="name"
-              autoComplete="name"
-              placeholder="Name and surname"
-            />
-          </label>
-          <label className="field">
-            <span>Work email</span>
-            <input
-              required
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder="you@yourdealership.co.za"
-            />
-          </label>
-          <label className="field">
-            <span>Dealership</span>
-            <input
-              required
-              name="company"
-              autoComplete="organization"
-              placeholder="Your company name"
-            />
-          </label>
-          <label className="field">
-            <span>What would you like help with?</span>
-            <textarea
-              required
-              name="message"
-              rows={3}
-              placeholder="A little about your team and how you work…"
-            />
-          </label>
-          {notice && (
-            <p className="inline-notice" role="status">
-              Thanks for trying the form. No message was sent or saved because
-              contact is not connected yet.
+    <div className="public-site">
+      <PublicHeader />
+      <main className="contact-section">
+        <div className="page-wrap contact-wrap">
+          <div className="contact-copy">
+            <h1>Contact us</h1>
+            <p>
+              Have a question about car ads, managing leads or setting up your
+              dealership’s workspace?
             </p>
-          )}
-          <Button className="form-submit" type="submit">
-            Preview contact form <ArrowRight size={16} />
-          </Button>
-          <small className="contact-disclaimer">
-            Frontend preview only · No message is sent
-          </small>
-        </form>
-      </div>
-    </section>
+            <div className="contact-side-note" id="contact-preview">
+              <ShieldCheck size={18} aria-hidden="true" /> This preview checks your details without sending or saving them.
+            </div>
+          </div>
+          <form
+            className="contact-form"
+            aria-label="Contact form"
+            aria-describedby="contact-preview"
+            onChange={() => setNotice(false)}
+            onSubmit={(event) => {
+              event.preventDefault();
+              setNotice(true);
+            }}
+          >
+            <label className="field">
+              <span>Your name</span>
+              <input
+                required
+                name="name"
+                autoComplete="name"
+                placeholder="Name and surname"
+              />
+            </label>
+            <label className="field">
+              <span>Work email</span>
+              <input
+                required
+                name="email"
+                type="email"
+                autoComplete="email"
+                placeholder="you@yourdealership.co.za"
+              />
+            </label>
+            <label className="field">
+              <span>Phone number (optional)</span>
+              <input
+                name="phone"
+                type="tel"
+                autoComplete="tel"
+                placeholder="e.g. 082 123 4567"
+                pattern="\+?(?:[\s\(\)\-\.]*[0-9]){7,15}"
+                title="Enter 7 to 15 digits, with an optional country code, spaces, brackets or hyphens."
+              />
+            </label>
+            <label className="field">
+              <span>Dealership</span>
+              <input
+                required
+                name="company"
+                autoComplete="organization"
+                placeholder="Your company name"
+              />
+            </label>
+            <label className="field">
+              <span>What would you like help with?</span>
+              <textarea
+                required
+                name="message"
+                rows={3}
+                placeholder="A little about your team and how you work…"
+              />
+            </label>
+            {notice && (
+              <p className="inline-notice" role="status">
+                All required fields are complete. No message was sent or saved.
+              </p>
+            )}
+            <Button className="form-submit" type="submit">
+              Preview contact form <ArrowRight size={16} />
+            </Button>
+          </form>
+        </div>
+      </main>
+      <PublicFooter />
+    </div>
   );
 }
 
@@ -411,8 +424,8 @@ function PrivacyNotice() {
             </span>
             <h2>Public demo</h2>
             <p>
-              The sample workspace uses fictional dealership records. The home
-              page contact form validates in your browser but does not send its
+              The sample workspace uses fictional dealership records. The
+              contact form validates in your browser but does not send its
               message. Demo onboarding keeps progress in the browser session.
             </p>
           </article>
@@ -517,7 +530,7 @@ function PublicFooter({ onHome = false, authMode }: { onHome?: boolean; authMode
           <nav aria-labelledby="footer-support">
             <h2 id="footer-support">Support</h2>
             <a href={`${home}#faq`}>FAQs</a>
-            <a href={`${home}#contact`}>Contact</a>
+            <Link to="/contact">Contact</Link>
             <Link to="/privacy">Privacy policy</Link>
             <Link to="/terms">Terms of service</Link>
           </nav>
@@ -1262,6 +1275,7 @@ export default function App() {
     const titles: Record<string, string> = {
       "/": "Car Ads & Dealership CRM | MzansiMotorStack",
       "/pricing": "Pricing | mzansiMotorStack",
+      "/contact": "Contact us | MzansiMotorStack",
       "/privacy": "Privacy policy | mzansiMotorStack",
       "/terms": "Terms of service | mzansiMotorStack",
       "/tutorial": "Setup tutorial | mzansiMotorStack",
@@ -1275,6 +1289,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/pricing" element={<Pricing />} />
+      <Route path="/contact" element={<ContactPage />} />
       <Route path="/demo" element={<AppShell workspace={null} preview />} />
       <Route path="/demo/stock" element={<AppShell workspace={null} preview />} />
       <Route path="/demo/leads" element={<AppShell workspace={null} preview />} />

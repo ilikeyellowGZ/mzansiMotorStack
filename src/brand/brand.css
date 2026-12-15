@@ -26,7 +26,7 @@
 .public-page-intro .page-wrap,
 .public-site .public-page-content,
 .marketing-wrap,
-.motor-landing .contact-wrap.page-wrap {
+.contact-wrap.page-wrap {
   width: min(100%, calc(var(--brand-measure) + 2 * var(--page-gutter)));
   margin-inline: auto;
   padding-inline: var(--page-gutter);
@@ -251,6 +251,7 @@
 }
 
 .marketing-hero h1,
+.contact-copy h1,
 .public-page-intro h1 {
   margin: 0;
   font-size: var(--brand-title-size);

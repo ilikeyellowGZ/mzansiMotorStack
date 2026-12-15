@@ -44,7 +44,7 @@ export function AdCarousel() {
   }
 
   return (
-    <section className="marketing-wrap vehicle-carousel" aria-labelledby="vehicle-title" aria-roledescription="carousel">
+    <section id="car-ads" className="marketing-wrap vehicle-carousel" aria-labelledby="vehicle-title" aria-roledescription="carousel">
       <div className="marketing-section-heading">
         <h2 id="vehicle-title">Watch our car ads.</h2>
         <div className="vehicle-arrows">

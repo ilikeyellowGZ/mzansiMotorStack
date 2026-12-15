@@ -41,7 +41,7 @@ function Host({ identity }: { identity: string }) {
     requestAnimationFrame(() => launcher.current?.focus());
   }
   return (
-    <div className={`assistant-host${onHome ? " assistant-host-home" : ""}`}>
+    <div className="assistant-host">
       {showGreeting && <div className="assistant-welcome">
         <span className="assistant-welcome-avatar"><img src="/brand/mzansi-road-mark.png" alt="" width="30" height="30" /></span>
         <button type="button" className="assistant-welcome-dismiss" aria-label="Dismiss assistant greeting" onClick={() => { setGreeting(false); sessionStorage.setItem(greetingKey, "shown"); }}><X size={16} /></button>

@@ -16,6 +16,7 @@
 
 .marketing-promo-frame {
   --promo-preview-height: calc(var(--promo-preview-width) * 9 / 16);
+  --promo-radius: calc(var(--brand-card-radius) * (1 - var(--promo-progress)));
   position: relative;
   width: calc(var(--promo-preview-width) + (100% - var(--promo-preview-width)) * var(--promo-progress));
   height: calc(var(--promo-preview-height) + (100% - var(--promo-preview-height)) * var(--promo-progress));
@@ -25,7 +26,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: calc(var(--brand-card-radius) * (1 - var(--promo-progress)));
+  border-radius: var(--promo-radius);
   background: var(--ink);
 }
 
@@ -83,7 +84,7 @@
 
 .promo-caption { display: none; }
 
-@media (prefers-reduced-motion: reduce), (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
+@media (prefers-reduced-motion: reduce) {
   .marketing-promo {
     min-height: 0;
   }
@@ -94,38 +95,35 @@
   }
 
   .marketing-promo-frame {
+    --promo-radius: var(--brand-card-radius);
     width: var(--promo-preview-width);
     height: var(--promo-preview-height);
   }
 
-  .marketing-promo-media { border-radius: var(--brand-card-radius); }
   .marketing-promo-backdrop { display: none; }
 }
 
-@media (max-width: 760px), (max-height: 480px) and (pointer: coarse) {
-  .marketing-promo {
-    --promo-preview-width: min(600px, calc(100cqw - 2 * var(--page-gutter)), calc((100svh - var(--promo-control-size) - var(--space-6)) * 4 / 5));
-  }
+.marketing-promo[data-compact="true"] {
+  --promo-preview-width: min(600px, 82cqw, 65svh);
 
-  /* Reserve the same space for the cover and the player with its controls. */
   .marketing-promo-frame {
     --promo-preview-height: calc(var(--promo-preview-width) * 5 / 4);
-    height: calc(var(--promo-preview-height) + var(--promo-control-size) + var(--space-3));
   }
 
-  .marketing-promo-media {
-    height: var(--promo-preview-height);
-    box-shadow: var(--shadow-card);
-  }
+  @media (prefers-reduced-motion: reduce) {
+    --promo-preview-width: min(600px, calc(100cqw - 2 * var(--page-gutter)), calc((100svh - var(--promo-control-size) - var(--space-6)) * 4 / 5));
 
-  .marketing-promo-controls {
-    inset: auto 0 0;
-    justify-content: center;
+    .marketing-promo-frame {
+      height: calc(var(--promo-preview-height) + var(--promo-control-size) + var(--space-3));
+    }
+
+    .marketing-promo-media { height: var(--promo-preview-height); }
+    .marketing-promo-controls { inset: auto 0 0; justify-content: center; }
+    .marketing-promo-frame:not(.has-started) .marketing-promo-controls { height: var(--promo-preview-height); }
   }
 
   .marketing-promo-frame:not(.has-started) .marketing-promo-controls {
-    inset: 0 0 auto;
-    height: var(--promo-preview-height);
+    inset: 0;
   }
 
   .marketing-promo-frame:not(.has-started) button:first-child {
@@ -136,7 +134,7 @@
     padding: var(--space-4);
     gap: var(--space-3);
     border: 0;
-    border-radius: var(--brand-card-radius);
+    border-radius: var(--promo-radius);
     background: linear-gradient(transparent 55%, rgb(8 19 15 / 85%));
     color: var(--surface);
   }
@@ -163,9 +161,4 @@
 
   .promo-caption span { font-size: var(--type-14); font-variant-numeric: tabular-nums; }
   .marketing-promo-frame:not(.has-started) button:last-child { display: none; }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .has-started .marketing-promo-media { animation: promo-in var(--duration-surface) var(--ease-out); }
-    @keyframes promo-in { from { opacity: .6; transform: scale(.98); } }
-  }
 }

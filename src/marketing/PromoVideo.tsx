@@ -2,7 +2,7 @@ import { Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import "./promo-video.css";
 
-const compactQuery = "(max-width: 760px), (max-height: 480px) and (pointer: coarse)";
+const compactQuery = "(max-width: 760px) and (orientation: portrait)";
 
 export function PromoVideo() {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -31,7 +31,7 @@ export function PromoVideo() {
     let previousProgress = -1;
 
     const updatePlayback = () => {
-      if (inView && (playbackPreference.current ?? !(isCompact || reducedMotion.matches))) {
+      if (inView && (playbackPreference.current ?? !reducedMotion.matches)) {
         // The play button is available if the browser blocks autoplay.
         void video.play().catch(() => {});
       } else {
@@ -41,7 +41,7 @@ export function PromoVideo() {
 
     const updateProgress = () => {
       animationFrame = 0;
-      if (isCompact || reducedMotion.matches) return;
+      if (reducedMotion.matches) return;
       const bounds = track.getBoundingClientRect();
       const stageHeight = stage.clientHeight;
       // Start on approach and reach full size before the sticky stage ends.
@@ -67,7 +67,7 @@ export function PromoVideo() {
     };
 
     const motionChanged = () => {
-      if (isCompact || reducedMotion.matches) {
+      if (reducedMotion.matches) {
         window.removeEventListener("scroll", scheduleProgress);
         size.disconnect();
       } else {
@@ -104,11 +104,11 @@ export function PromoVideo() {
     const context = backdrop?.getContext("2d");
     if (!video || !backdrop || !context || !video.requestVideoFrameCallback) return;
 
-    const staticFrame = window.matchMedia(`${compactQuery}, (prefers-reduced-motion: reduce)`);
+    const staticFrame = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame: number | undefined;
     let lastPaint = -Infinity;
     const paintBackdrop = (now: number) => {
-      // A small sample of the decoded frame fills the space around the 16:9 image.
+      // Fill the space around the uncropped video with a small sample of the frame.
       if (now - lastPaint >= 100 || video.paused) {
         context.drawImage(video, 0, 0, backdrop.width, backdrop.height);
         lastPaint = now;
@@ -140,11 +140,17 @@ export function PromoVideo() {
   }
 
   return (
-    <div className="marketing-promo" ref={trackRef}>
+    <div className="marketing-promo" data-compact={isCompact} ref={trackRef}>
       <div className="marketing-promo-stage" ref={stageRef}>
         <div className={`marketing-promo-frame${started ? " has-started" : ""}`}>
           <div className="marketing-promo-media">
-            <canvas ref={backdropRef} className="marketing-promo-backdrop" width={48} height={27} aria-hidden="true" />
+            <canvas
+              ref={backdropRef}
+              className="marketing-promo-backdrop"
+              width={isCompact ? 24 : 48}
+              height={isCompact ? 30 : 27}
+              aria-hidden="true"
+            />
             <video
               ref={videoRef}
               id="marketing-promo-video"
