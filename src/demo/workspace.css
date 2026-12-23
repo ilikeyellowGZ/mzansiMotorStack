@@ -1,0 +1,128 @@
+/* The same DM Sans family as the live shell, served locally for the isolated demo. */
+@font-face {
+  font-family: "DM Sans Demo";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/demo/fonts/dm-sans-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Sans Demo";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/demo/fonts/dm-sans-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Sans Demo";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/demo/fonts/dm-sans-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Sans Demo";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/demo/fonts/dm-sans-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Sans Demo";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("/demo/fonts/dm-sans-latin-800-normal.woff2") format("woff2");
+}
+.demo-workspace {
+  position: relative;
+  isolation: isolate;
+  display: flow-root;
+  font-family: "DM Sans Demo", Arial, sans-serif;
+  background: var(--paper);
+}
+.demo-workspace :is(.app-shell, .team-page) { background: transparent; }
+
+/* Keep the hero landscape behind the heading, independent of the list length. */
+.demo-workspace::before {
+  --scene-height: 510px;
+  --scene-top: 68px;
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 0 0 auto;
+  height: 470px;
+  background:
+    url("/marketing/cape-road.svg") center var(--scene-top) / 100% var(--scene-height) no-repeat,
+    radial-gradient(circle clamp(28px, 4.2vw, 50px) at 86.8% 34.7%, #f6d38a 99%, transparent)
+      center var(--scene-top) / 100% var(--scene-height) no-repeat,
+    radial-gradient(ellipse at 95% 40%, var(--amber), transparent 48%),
+    radial-gradient(ellipse at 0 30%, var(--mint), transparent 54%);
+  opacity: .28;
+  mask-image: linear-gradient(black 65%, transparent), linear-gradient(to right, #000a, black 70%);
+  mask-composite: intersect;
+}
+.demo-workspace:has(.lead-records, .myday-overview, .team-page)::before {
+  background: url("/marketing/johannesburg-skyline.webp") center 42% / cover no-repeat;
+  opacity: .16;
+  mask-image: linear-gradient(black 58%, transparent), linear-gradient(to right, #0005 25%, black 72%);
+}
+@media (max-width: 760px) {
+  .demo-workspace::before {
+    --scene-height: 288px;
+    --scene-top: 76px;
+    height: 300px;
+    opacity: .22;
+  }
+  .demo-workspace:has(.lead-records, .myday-overview, .team-page)::before {
+    background-position: 80% center;
+    opacity: .12;
+  }
+}
+@media (prefers-contrast: more), (forced-colors: active), print {
+  .demo-workspace::before { display: none; }
+}
+.demo-workspace :is(.task-row, .lead-person) {
+  border: 0;
+  background: transparent;
+  padding-inline: 0;
+  text-align: left;
+  cursor: pointer;
+  min-height: 44px;
+  min-width: 0;
+}
+.demo-workspace .task-row {
+  width: 100%;
+  min-height: 64px;
+  border-top: 1px solid var(--color-border);
+}
+.demo-workspace :is(.task-row, .lead-person):hover b { text-decoration: underline; }
+.demo-workspace .lead-person small { overflow-wrap: anywhere; color: var(--ink-soft); }
+.demo-workspace .lead-table-row .task-status { justify-self: start; }
+.demo-workspace .enquiry-drawer h2 { text-transform: none; }
+.enquiry-drawer .stock-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-bottom: 1px solid var(--line);
+  padding-block: 16px;
+}
+.enquiry-drawer .stock-model :is(b, span) { white-space: normal; }
+.enquiry-drawer .stock-row .stock-vehicle { grid-column: 1 / -1; width: 100%; }
+.enquiry-drawer .stock-row > svg { display: none; }
+.enquiry-drawer .gallery-timeline { margin: 0; }
+.enquiry-drawer .gallery-timeline div { display: grid; gap: var(--space-2); }
+.demo-workspace .team-row span { min-width: 0; overflow-wrap: anywhere; }
+.demo-workspace .notification-button:disabled { opacity: .55; cursor: not-allowed; }
+@media (min-width: 761px) and (max-width: 980px) {
+  .demo-workspace .workspace-header .app-nav-link { padding-inline: 8px; }
+  .demo-workspace .workspace-header .app-nav-link :is(svg, .nav-count) { display: none; }
+  .demo-workspace .workspace-header .app-sidebar { gap: 6px; padding-inline: 8px; }
+  .demo-workspace .sidebar-head .brand-wordmark { width: 136px; }
+}
+@media (max-width: 760px) {
+  .demo-workspace .lead-table-row .task-status { justify-self: end; }
+  .demo-workspace .lead-person small { display: block; font-size: var(--type-12); }
+  .demo-workspace .preview-banner > a { font-size: var(--type-12); }
+  .demo-workspace .team-row { flex-wrap: wrap; }
+}

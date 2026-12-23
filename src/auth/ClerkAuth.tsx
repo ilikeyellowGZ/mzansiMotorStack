@@ -199,12 +199,15 @@ function AcceptInvitePageConfigured() {
   return <main className="clerk-auth-page"><Brand /><h1>Accept your invitation</h1><p role={error ? "alert" : "status"}>{error || status}</p>{error && <p>Check that you are signed in with the invited verified email. Expired, revoked, and already used links need a new invitation.</p>}<Link className="button button-dark" to="/account">Manage account</Link></main>;
 }
 
+type TeamRole = "manager" | "salesperson";
+export type Member = { user_id: string; role: string; status: string };
+export type Invitation = { id: string; email: string; role: string; status: string; expires_at: string };
+
 export function InviteStaffPage() {
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<"manager" | "salesperson">("salesperson");
   const [organizationId, setOrganizationId] = useState("");
-  const [members, setMembers] = useState<{ user_id: string; role: string; status: string }[]>([]);
-  const [invitations, setInvitations] = useState<{ id: string; email: string; role: string; status: string; expires_at: string }[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -245,8 +248,8 @@ export function InviteStaffPage() {
     return body.error ?? invokeError.message;
   };
 
-  const sendInvitation = async (event: React.FormEvent) => {
-    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+  const sendInvitation = async (role: TeamRole) => {
+    setBusy(true); setError(""); setNotice("");
     try {
       if (!supabase || !organizationId) throw new Error("No owner dealership is available for this account");
       const { error: invokeError } = await supabase.functions.invoke("create-clerk-invitation", { body: { organizationId, email: email.trim().toLowerCase(), role } });
@@ -279,20 +282,43 @@ export function InviteStaffPage() {
     finally { setBusy(false); }
   };
 
+  return <TeamAccess members={members} invitations={invitations} email={email} setEmail={setEmail}
+    busy={busy} canInvite={Boolean(organizationId)} notice={notice} error={error}
+    sendInvitation={sendInvitation} suspendMember={suspendMember} revokeInvitation={revokeInvitation} />;
+}
+
+// Presentation only. The preview supplies local handlers and never mounts InviteStaffPage.
+export function TeamAccess({ members, invitations, email, setEmail, busy, canInvite, notice, error,
+  sendInvitation, suspendMember, revokeInvitation }: {
+  members: Member[];
+  invitations: Invitation[];
+  email: string;
+  setEmail?: (value: string) => void;
+  busy: boolean;
+  canInvite: boolean;
+  notice: string;
+  error?: string;
+  sendInvitation: (role: TeamRole) => void;
+  suspendMember: (id: string) => void;
+  revokeInvitation: (id: string) => void;
+}) {
+  const preview = !setEmail;
+  const [role, setRole] = useState<TeamRole>("salesperson");
+  const home = preview ? "/demo" : "/app";
   return <main className="clerk-auth-page team-page">
-    <Brand to="/app" />
+    <Brand to={home} />
     <p className="auth-kicker">TEAM ACCESS</p><h1>Manage dealership access</h1>
-    <p>Only an active owner can issue invitations or suspend a team membership. Invitation links expire after seven days.</p>
+    <p>{preview ? "Preview workspace · Sample team only. No email is sent and no real access changes." : "Only an active owner can issue invitations or suspend a team membership. Invitation links expire after seven days."}</p>
     {error && <p className="inline-notice wizard-error" role="alert">{error}</p>}
     {notice && <p className="inline-notice" role="status">{notice}</p>}
-    <form className="team-invite-form" onSubmit={sendInvitation}>
-      <label className="field"><span>Work email</span><input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+    <form className="team-invite-form" onSubmit={event => { event.preventDefault(); if (canInvite && !busy) sendInvitation(role); }}>
+      <label className="field"><span>Work email</span><input type="email" autoComplete={preview ? "off" : "email"} readOnly={preview} required value={email} onChange={(event) => setEmail?.(event.target.value)} /></label>
       <label className="field"><span>Role</span><select value={role} onChange={(event) => setRole(event.target.value as "manager" | "salesperson")}><option value="salesperson">Salesperson</option><option value="manager">Manager</option></select></label>
-      <button className="button button-primary form-submit" type="submit" disabled={busy || !organizationId}>{busy ? "Working?" : "Send invitation"}</button>
+      <button className="button button-primary form-submit" type="submit" disabled={busy || !canInvite}>{busy ? "Working…" : preview ? "Simulate invitation" : "Send invitation"}</button>
     </form>
-    <section className="team-list" aria-labelledby="members-heading"><h2 id="members-heading">Memberships</h2>{members.length ? members.map((member) => <div className="team-row" key={member.user_id}><span><b>{member.role === "owner" ? "Owner" : member.role === "manager" ? "Manager" : "Salesperson"}</b><small>{member.status === "active" ? "Active" : "Suspended"}</small></span>{member.role !== "owner" && member.status === "active" && <button className="button button-outline" disabled={busy} onClick={() => void suspendMember(member.user_id)}>Suspend access</button>}</div>) : <p>Loading memberships?</p>}</section>
-    <section className="team-list" aria-labelledby="invitations-heading"><h2 id="invitations-heading">Invitations</h2>{invitations.length ? invitations.map((invitation) => <div className="team-row" key={invitation.id}><span><b>{invitation.email}</b><small>{invitation.role} ? {invitation.status} ? expires {new Date(invitation.expires_at).toLocaleDateString()}</small></span>{invitation.status === "pending" && <button className="button button-outline" disabled={busy} onClick={() => void revokeInvitation(invitation.id)}>Revoke</button>}</div>) : <p>No invitations yet.</p>}</section>
-    <p><Link to="/app">Return to your workspace</Link></p>
+    <section className="team-list" aria-labelledby="members-heading"><h2 id="members-heading">Memberships</h2>{members.length ? members.map((member) => <div className="team-row" key={member.user_id}><span><b>{member.role === "owner" ? "Owner" : member.role === "manager" ? "Manager" : "Salesperson"}</b><small>{member.status === "active" ? "Active" : "Suspended"}</small></span>{member.role !== "owner" && member.status === "active" && <button className="button button-outline" disabled={busy} onClick={() => void suspendMember(member.user_id)}>Suspend access</button>}</div>) : <p>Loading memberships…</p>}</section>
+    <section className="team-list" aria-labelledby="invitations-heading"><h2 id="invitations-heading">Invitations</h2>{invitations.length ? invitations.map((invitation) => <div className="team-row" key={invitation.id}><span><b>{invitation.email}</b><small>{invitation.role} · {invitation.status} · expires {new Date(invitation.expires_at).toLocaleDateString()}</small></span>{invitation.status === "pending" && <button className="button button-outline" disabled={busy} onClick={() => void revokeInvitation(invitation.id)}>Revoke</button>}</div>) : <p>No invitations yet.</p>}</section>
+    <p><Link to={home}>Return to your workspace</Link></p>
   </main>;
 }
 

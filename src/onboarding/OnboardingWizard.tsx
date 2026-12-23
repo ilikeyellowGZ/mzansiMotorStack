@@ -435,11 +435,7 @@ function ConfigurationRequired() {
   );
 }
 
-export function OnboardingWizard({
-  onSubmitted,
-}: {
-  onSubmitted: (name: string) => void;
-}) {
+export function OnboardingWizard() {
   const navigate = useNavigate();
   const { user, isLoaded: clerkLoaded } = useUser();
   const [searchParams] = useSearchParams();
@@ -746,7 +742,6 @@ export function OnboardingWizard({
           </div>
           <WizardButton
             onClick={() => {
-              onSubmitted(answers.dealershipName);
               navigate(isPreviewMode ? "/demo" : "/app");
             }}
           >

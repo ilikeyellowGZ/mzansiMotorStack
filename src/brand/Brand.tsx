@@ -6,7 +6,7 @@ export function Brand({
   compact = false,
   children,
 }: {
-  to?: "/" | "/app";
+  to?: "/" | "/app" | "/demo";
   className?: string;
   compact?: boolean;
   children?: React.ReactNode;
@@ -15,7 +15,7 @@ export function Brand({
     <Link
       className={`brand ${className}`}
       to={to}
-      aria-label={to === "/app" ? "MzansiMotorStack workspace" : "MzansiMotorStack home"}
+      aria-label={to !== "/" ? "MzansiMotorStack workspace" : "MzansiMotorStack home"}
     >
       {compact ? (
         <img className="brand-road-mark" src="/brand/mzansi-road-mark.png" alt="" width="32" height="32" />

@@ -13,6 +13,14 @@ npm run dev:demo
 
 The demo runs without a Supabase project. Its onboarding progress is stored only in the current browser session, and its dealership dashboard pairs real vehicle photos with illustrative prices, mileage, availability and fictional customer records. Select a car to see the full photo and its Wikimedia Commons credit and licence. Photos may show a different model year or trim. It cannot create real accounts or launch paid services.
 
+## Explore the CRM demo
+
+Open `/demo` and select a buyer under **Needs your attention** or **Leads**. Assign the enquiry to a sample staff member, open the vehicle photo, or complete and reopen the linked task. **My day** and **Overview** share the task state. Ctrl+K or Cmd+K focuses search on Stock, Leads and My day. Refreshing resets demo changes.
+
+**Workspace status** shows the production setup checklist with a sample dealership. **Imports** uses the CSV mapper and review table with built-in examples only. It illustrates common validation and duplicate checks locally and stops before confirmation. **Invite staff** uses the team access form with a fixed example address and local simulation of invitation, revocation and suspension.
+
+The demo bypasses Clerk and the assistant, uses local DM Sans files and never loads dealership records. In demo mode, `/app` workspace routes also redirect to the sample experience. Production still uses protected setup and empty states for operational screens. The populated dashboard, assignment and daily task interactions are design previews.
+
 The Supabase project is linked and the existing database migrations are applied. Clerk authentication is implemented in the repository, but the new identity migration and Edge Functions still need to be applied/deployed after Clerk, Supabase third-party auth, Resend and Netlify are configured. Production onboarding also remains gated until legal notices and pricing configuration are approved. Follow the [Clerk authentication setup guide](docs/CLERK-AUTH-SETUP.md) before enabling live signup.
 
 ## Build and checks
@@ -36,7 +44,7 @@ Run `npm run video:render` to render the looping MP4 and poster into `public/mar
 
 ## Enable MotorStack Assistant
 
-The bottom-left widget is available on the public site and in the app. In the unconfigured demo it shows an honest offline state. With the server connection enabled, free-text answers use OpenRouter Chat Completions through a Supabase Edge Function; plan prices and cards come from the same source as the pricing page. A reviewed person or demo request is saved to `assistant_enquiries`. No live agent or confirmed appointment is implied.
+The bottom-left widget is available on the public site and in the live app. Its launcher stays disabled in the CRM demo even when services are configured. With the server connection enabled, free-text answers use OpenRouter Chat Completions through a Supabase Edge Function. Plan prices and cards come from the same source as the pricing page. A reviewed person or demo request is saved to `assistant_enquiries`. No live agent or confirmed appointment is implied.
 
 1. Apply `supabase/migrations/20261108113546_assistant_enquiries_and_history.sql` after the existing Clerk identity migration. Deploy the `motorstack-assistant` Edge Function with `verify_jwt = false`; it verifies signed-in Clerk tokens itself and restricts public requests by origin and database rate limits.
 2. Create a key in [OpenRouter](https://openrouter.ai/settings/keys) and set Edge Function secrets `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `ASSISTANT_RATE_LIMIT_SALT` (24+ random characters), `MOTORSTACK_SUPABASE_SECRET_KEY` (the project's `sb_secret_...` key), `APP_ALLOWED_ORIGINS`, `CLERK_SECRET_KEY`, and `CLERK_ISSUER`. Set `OPENROUTER_MODEL=openai/gpt-4.1-mini` to use the model in `.env.example`, or choose another [OpenRouter model that supports structured outputs](https://openrouter.ai/docs/guides/features/structured-outputs). The function requires JSON Schema support from the selected provider and validates every model field. Prices, permissions and submissions stay under application control. Include each exact production site origin in `APP_ALLOWED_ORIGINS`. Supabase reserves the `SUPABASE_` prefix for platform-provided variables, so use the exact `MOTORSTACK_SUPABASE_SECRET_KEY` name here. The function can also use the platform-provided legacy `SUPABASE_SERVICE_ROLE_KEY` when a new secret key has not been configured. Never put the OpenRouter or server secret in a `VITE_*` variable.

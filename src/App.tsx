@@ -23,6 +23,8 @@ import { MarketingContent } from "./marketing/MarketingContent";
 import { askingPrice, mileage, stockCount, stockDate, stockStatuses, vehicleById, vehicles } from "./demo/inventory";
 import { initials, leads, tasks } from "./demo/activity";
 import { StockRow, VehiclePreview } from "./demo/VehiclePreview";
+import { isDemoWorkspace } from "./demo/routes";
+import { EnquiryDrawer, SampleTeam, useDemoSession, type DemoSession } from "./demo/Workspace";
 import { Brand } from "./brand/Brand";
 
 type Workspace = { name: string; email: string; branch: string };
@@ -573,7 +575,24 @@ type OnboardingRequestSummary = {
   tax_status: string;
 };
 
-function AppShell({ workspace, preview = false, identityKey = "" }: { workspace: Workspace | null; preview?: boolean; identityKey?: string }) {
+function DemoWorkspace() {
+  const { pathname } = useLocation();
+  const demo = useDemoSession(pathname);
+  const path = pathname.toLowerCase().replace(/\/+$/, "");
+  if (path === "/demo/team") return <SampleTeam demo={demo} />;
+  if (![...navItems.map(item => item.to.replace("/app", "/demo")), "/demo/components", "/demo/status"].includes(path)) {
+    return <Navigate replace to="/demo" />;
+  }
+  return <>
+    <AppShell demo={demo} />
+    <EnquiryDrawer demo={demo} />
+    <div className="assistant-host">
+      <button disabled className="assistant-launcher" aria-label="Assistant offline in demo" title="Assistant offline in demo"><Crm.Chat size={24} /></button>
+    </div>
+  </>;
+}
+
+function AppShell({ demo, identityKey = "" }: { demo?: DemoSession; identityKey?: string }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const openMenu = useRef<HTMLButtonElement>(null);
   const closeMenu = useRef<HTMLButtonElement>(null);
@@ -587,12 +606,25 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
   const [profileName, setProfileName] = useState("");
   const [liveLoading, setLiveLoading] = useState(false);
   const location = useLocation();
-  const isPreview = preview || appMode === "demo";
-  const normalizedPath = location.pathname.replace(/^\/demo\b/, "/app").replace(/\/+$/, "");
-  const activeWorkspace = isPreview ? workspace : liveWorkspace;
-  const destinations = navItems.filter(item => !isPreview || item.to !== "/app/imports")
-    .map(item => ({ ...item, to: isPreview ? item.to.replace("/app", "/demo") : item.to }));
+  const isPreview = Boolean(demo);
+  const normalizedPath = location.pathname.toLowerCase().replace(/^\/demo\b/, "/app").replace(/\/+$/, "");
+  const activeWorkspace = isPreview ? { name: "Mzansi Motors", branch: "Johannesburg, Gauteng", email: "" } : liveWorkspace;
+  const teamPath = isPreview ? "/demo/team" : "/app/team";
+  const destinations = navItems.map(item => ({ ...item, to: isPreview ? item.to.replace("/app", "/demo") : item.to }));
   const canSearch = isPreview && ["/app/stock", "/app/leads", "/app/tasks"].includes(normalizedPath);
+  const searchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!canSearch || menuOpen) return;
+    function focusSearch(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && !document.querySelector("dialog[open]")) {
+        event.preventDefault();
+        searchRef.current?.focus();
+        searchRef.current?.select();
+      }
+    }
+    window.addEventListener("keydown", focusSearch);
+    return () => window.removeEventListener("keydown", focusSearch);
+  }, [canSearch, menuOpen]);
 
   useEffect(() => {
     setSearch("");
@@ -680,7 +712,7 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
     },
     "/app/leads": {
       title: "Customer enquiries",
-      sub: "Keep conversations moving, one next step at a time.",
+      sub: isPreview ? "Select a buyer to review their enquiry and next step." : "Keep conversations moving, one next step at a time.",
     },
     "/app/tasks": {
       title: "Your day",
@@ -688,8 +720,9 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
     },
     "/app/imports": {
       title: "Import records",
-      sub: "Move your dealership data into the workspace with a reviewed CSV import.",
+      sub: isPreview ? "Try column mapping and duplicate review with sample records." : "Move your dealership data into the workspace with a reviewed CSV import.",
     },
+    "/app/status": { title: "Workspace status", sub: "Sample dealership setup and activation steps." },
     "/app/components": {
       title: "Component gallery",
       sub: "Reusable controls and states used across the workspace.",
@@ -705,7 +738,7 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
       <div className="workspace-header">
       <aside id="workspace-navigation" className={`app-sidebar ${menuOpen ? "sidebar-open" : ""}`}>
       <div className="sidebar-head">
-          <Brand className="brand-light" />
+          <Brand className="brand-light" to={isPreview ? "/demo" : "/"} />
           <button
             ref={closeMenu}
             className="sidebar-close icon-button"
@@ -717,7 +750,7 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
         </div>
         <div className="company-switcher">
           <span className="company-avatar">
-            {(activeWorkspace?.name ?? "MM").slice(0, 2).toUpperCase()}
+            {isPreview ? "MM" : (activeWorkspace?.name ?? "MM").slice(0, 2).toUpperCase()}
           </span>
           <span className="company-info">
             <b>{activeWorkspace?.name || "Mzansi Motors"}</b>
@@ -745,7 +778,7 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
             </NavLink>
           ))}
         </nav>
-        {!isPreview && <Link className="mobile-invite" to="/app/team">Invite staff <Crm.ArrowForward size={18} /></Link>}
+        <Link className="mobile-invite" to={teamPath}>Invite staff <Crm.ArrowForward size={18} /></Link>
         <div className="sidebar-spacer" />
         {isPreview ? <Link className="sidebar-help" to="/demo/components" onClick={() => setMenuOpen(false)}>
           <span className="help-icon"><Crm.Help size={20} /></span>
@@ -763,11 +796,11 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
               <small>{isPreview ? "Workspace owner · Preview" : "Signed-in member"}</small>
           </span>
             <button className="icon-button account-menu-button" aria-label="Account options" aria-expanded={accountMenu} onClick={() => setAccountMenu(value => !value)}><Crm.MoreHoriz size={20} /></button>
-            {accountMenu && <div className="account-popover"><Link to="/account">Account settings</Link>{!isPreview && <ClerkLogoutButton />}</div>}
+            {accountMenu && <div className="account-popover">{isPreview ? <Link to={teamPath}>Team access</Link> : <><Link to="/account">Account settings</Link><ClerkLogoutButton /></>}</div>}
         </div>
       </aside>
-      <Link className="workspace-header-cta button button-primary" to={isPreview ? "/demo/tasks" : "/app/team"}>
-        {isPreview ? "Open my day" : "Invite staff"} <Crm.ArrowForward size={18} />
+      <Link className="workspace-header-cta button button-primary" to={teamPath}>
+        Invite staff <Crm.ArrowForward size={18} />
       </Link>
       </div>
       {menuOpen && (
@@ -790,17 +823,19 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
           >
             <Crm.Menu size={22} />
           </button>
-          <Brand className="mobile-workspace-brand" />
+          <Brand className="mobile-workspace-brand" to={isPreview ? "/demo" : "/"} />
           <div className="breadcrumbs">
             <span>Workspace</span>
             <span>/</span>
             <b>{page.title.replace("Good morning, Alex", "Overview")}</b>
           </div>
           <div className="topbar-actions">
-            <div className="searchbox">
+            {(!isPreview || canSearch) && <div className="searchbox">
               <Crm.Search size={18} />
               <input
                 type="search"
+                ref={searchRef}
+                aria-keyshortcuts={canSearch ? "Control+k Meta+k" : undefined}
                 aria-label="Search this workspace view"
                 placeholder="Search"
                 value={search}
@@ -809,13 +844,15 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
               <kbd>
                 <Crm.KeyboardCommandKey size={12} /> K
               </kbd>
-            </div>
+            </div>}
             <button
               className="icon-button notification-button"
+              disabled={isPreview}
+              title={isPreview ? "Notifications are offline in the demo" : undefined}
               aria-label="Notifications"
             >
               <Crm.Notifications size={20} />
-              <i />
+              {!isPreview && <i />}
             </button>
             <span className="topbar-avatar">AM</span>
           </div>
@@ -823,8 +860,10 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
         <div className="app-content">
           {isPreview ? <div className="preview-banner">
             <span className="preview-label"><i /> PREVIEW WORKSPACE</span>
-            <span>Sample data · Nothing saved</span>
-            <Link to="/start">Get started <Crm.ArrowForward size={16} /></Link>
+            <span>Sample data · Refresh to reset</span>
+            {normalizedPath === "/app/status"
+              ? <Link to="/demo">Overview <Crm.ArrowForward size={16} /></Link>
+              : <Link to="/demo/status">Workspace status <Crm.ArrowForward size={16} /></Link>}
           </div> : <div className="workspace-state-banner"><span><i /> PRIVATE COMPANY WORKSPACE</span><b>{requestSummary ? requestSummary.status.replaceAll("_", " ") : "Subscription not active"}</b></div>}
           {toast && (
             <div className="preview-toast" role="status">
@@ -843,20 +882,18 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
               <h1>{page.title}</h1>
               <p>{page.sub}</p>
             </div>
-            {isPreview && <Button
-              className="app-add-button"
-              onClick={() =>
-                setToast(
-                  "Quick actions will be available once the workspace is connected.",
-                )
-              }
-            >
-              <Crm.Add size={18} /> Quick action
-            </Button>}
+            {isPreview && ["/app", "/app/stock", "/app/leads"].includes(normalizedPath) &&
+              <Button className="app-add-button" to="/demo/imports"><Crm.TableView size={18} /> Import records</Button>}
           </div>
-          {isPreview ? (normalizedPath === "/app" ? <Overview /> : normalizedPath === "/app/stock" ? <StockPage search={search} /> : normalizedPath === "/app/leads" ? <LeadsPage search={search} /> : normalizedPath === "/app/components" ? <ComponentGallery /> : <TasksPage search={search} />)
-            : normalizedPath === "/app" ? <ProductionWorkspaceHome workspace={activeWorkspace} request={requestSummary} services={serviceRequests} appointmentStatus={appointmentStatus} loading={liveLoading} />
-              : normalizedPath === "/app/imports" ? <ImportPage />
+          {normalizedPath === "/app/imports" ? <ImportPage sample={isPreview} />
+            : demo ? (
+              normalizedPath === "/app" ? <Overview demo={demo} />
+              : normalizedPath === "/app/stock" ? <StockPage search={search} />
+              : normalizedPath === "/app/leads" ? <LeadsPage search={search} demo={demo} />
+              : normalizedPath === "/app/components" ? <ComponentGallery />
+              : normalizedPath === "/app/status" ? <ProductionWorkspaceHome workspace={activeWorkspace} request={null} services={[]} appointmentStatus={null} loading={false} preview />
+              : <TasksPage search={search} demo={demo} />
+            ) : normalizedPath === "/app" ? <ProductionWorkspaceHome workspace={activeWorkspace} request={requestSummary} services={serviceRequests} appointmentStatus={appointmentStatus} loading={liveLoading} />
               : <ProductionModuleEmpty title={page.title} workspace={activeWorkspace} />}
           </div>
         </div>
@@ -875,17 +912,17 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
   );
 }
 
-function WorkspaceRoute({ workspace, preview = false }: { workspace: Workspace | null; preview?: boolean }) {
-  if (preview || appMode === "demo") return <AppShell workspace={workspace} preview />;
+function WorkspaceRoute() {
   return <ClerkProtected><LiveWorkspaceRoute /></ClerkProtected>;
 }
 
 function LiveWorkspaceRoute() {
   const { userId } = useAuth();
-  return <AppShell workspace={null} identityKey={userId ?? ""} />;
+  return <AppShell identityKey={userId ?? ""} />;
 }
 
-function ProductionWorkspaceHome({ workspace, request, services, appointmentStatus, loading }: {
+function ProductionWorkspaceHome({ workspace, request, services, appointmentStatus, loading, preview = false }: {
+  preview?: boolean;
   workspace: Workspace | null;
   request: OnboardingRequestSummary | null;
   services: { service_code: string; status: string }[];
@@ -903,7 +940,7 @@ function ProductionWorkspaceHome({ workspace, request, services, appointmentStat
       {request && <div className="live-plan-summary"><div><small>REQUESTED PLAN</small><b>{planName} · {request.billing_interval === "annual" ? "Annual upfront" : "Monthly"}</b></div><div><small>PROPOSED SUBSCRIPTION</small><b>{formatCurrencyMinor(request.subscription_amount_minor)}{request.billing_interval === "monthly" ? " / month" : " / year"}</b></div><div><small>SETUP SERVICE</small><b>{formatCurrencyMinor(request.setup_fee_minor)}{request.setup_installments === 3 ? " · 3 instalments" : ""}</b></div></div>}
       {request?.tax_status === "configuration_required" && <p className="quote-pending">VAT treatment is still being configured, so the displayed prices are not a final payable quote.</p>}
     </section>
-    <section className="panel production-checklist"><div className="panel-header"><div><span className="panel-kicker">A GOOD PLACE TO BEGIN</span><h2>Your first steps</h2></div><span className="tasks-counter">Ready after activation</span></div><div className="production-todo-list"><ProductionTodo title="Add or import vehicles" detail="Owners and managers can now import supported CSV files with duplicate review." /><ProductionTodo title="Capture your first customer enquiry" detail="Your lead workspace opens when the subscription is active." /><ProductionTodo title="Assign a customer follow-up" detail="Keep the next action visible for your team." /><ProductionTodo title="Invite your staff" detail="Team members join this dealership through an invitation." /><ProductionTodo title="Complete your selected service brief" detail="Website and social work needs an agreed scope and customer approval." /></div><Button to="/app/imports" variant="outline">Import records <Crm.ArrowForward size={18} /></Button><Button to="/app/team" variant="outline">Manage team access <Crm.ArrowForward size={18} /></Button><p className="app-disclaimer">These are setup reminders. No demo records are shown in a production company workspace.</p></section>
+    <section className="panel production-checklist"><div className="panel-header"><div><span className="panel-kicker">A GOOD PLACE TO BEGIN</span><h2>Your first steps</h2></div><span className="tasks-counter">Ready after activation</span></div><div className="production-todo-list"><ProductionTodo title="Add or import vehicles" detail="Owners and managers can now import supported CSV files with duplicate review." /><ProductionTodo title="Capture your first customer enquiry" detail="Your lead workspace opens when the subscription is active." /><ProductionTodo title="Assign a customer follow-up" detail="Keep the next action visible for your team." /><ProductionTodo title="Invite your staff" detail="Team members join this dealership through an invitation." /><ProductionTodo title="Complete your selected service brief" detail="Website and social work needs an agreed scope and customer approval." /></div><Button to={preview ? "/demo/imports" : "/app/imports"} variant="outline">Import records <Crm.ArrowForward size={18} /></Button><Button to={preview ? "/demo/team" : "/app/team"} variant="outline">Manage team access <Crm.ArrowForward size={18} /></Button><p className="app-disclaimer">{preview ? "This setup example is separate from your sample stock and enquiries. No subscription or payment is created." : "These are setup reminders. No demo records are shown in a production company workspace."}</p></section>
     {(appointmentStatus || services.length > 0) && <section className="panel service-progress-panel"><div className="panel-header"><div><span className="panel-kicker">ASSISTANCE AND OPTIONAL SERVICES</span><h2>Setup progress</h2></div></div>{appointmentStatus && <div className="service-progress-row"><span className="progress-step-icon"><Crm.Schedule size={16} /></span><span><b>Meeting request</b><small>{appointmentStatus === "confirmed" ? "Appointment confirmed" : "Appointment requested · confirmation pending"}</small></span></div>}{services.map(service => <div className="service-progress-row" key={service.service_code}><span className="progress-step-icon"><Crm.Schedule size={16} /></span><span><b>{serviceLabel[service.service_code] ?? service.service_code}</b><small>{service.status.replaceAll("_", " ")} · work does not begin until activation and scope approval</small></span></div>)}<div className="service-progress-row"><span className="progress-step-icon"><Crm.Lock size={16} /></span><span><b>Secure data upload</b><small>Not enabled yet · upload opens after storage setup</small></span></div></section>}
   </>;
 }
@@ -920,15 +957,17 @@ function formatCurrencyMinor(amount: number) {
   return zarFormatter.format(amount / 100);
 }
 
-function Overview() {
+function Overview({ demo }: { demo: DemoSession }) {
+  const remaining = tasks.filter(task => !demo.completed.includes(task.title));
   const appointments = tasks.filter(task => task.appointment);
+  const nextAppointment = remaining.find(task => task.appointment);
   return (
     <>
       <div className="metric-grid">
         <MetricCard to="/demo/stock" label="Vehicles in stock" value={String(vehicles.length)} trend={`${vehicles.filter(car => car.daysInStock < 7).length} added in the last 7 days`} icon={<Crm.GarageHome size={22} />} tone="pine" />
         <MetricCard to="/demo/leads" label="Open enquiries" value={String(leads.length).padStart(2, "0")} trend={`${leads.filter(lead => lead.status === "Follow up").length} need a follow-up`} icon={<Crm.Group size={22} />} tone="mint" />
-        <MetricCard to="/demo/tasks" label="Appointments today" value={String(appointments.length).padStart(2, "0")} trend={`First one at ${appointments[0].time}`} icon={<Crm.CalendarMonth size={22} />} tone="gold" />
-        <MetricCard to="/demo/tasks" label="Tasks to complete" value={String(tasks.length).padStart(2, "0")} trend="Due today" icon={<Crm.TaskAlt size={22} />} tone="paper" />
+        <MetricCard to="/demo/tasks" label="Appointments today" value={String(appointments.length).padStart(2, "0")} trend={nextAppointment ? `Next at ${nextAppointment.time}` : "All completed"} icon={<Crm.CalendarMonth size={22} />} tone="gold" />
+        <MetricCard to="/demo/tasks" label="Tasks to complete" value={String(remaining.length).padStart(2, "0")} trend={remaining.length ? "Due today" : "All completed"} icon={<Crm.TaskAlt size={22} />} tone="paper" />
       </div>
       <section className="panel stock-panel dashboard-stock-panel" aria-labelledby="recent-stock-heading">
         <div className="panel-header">
@@ -975,9 +1014,13 @@ function Overview() {
             <Button to="/demo/tasks" variant="quiet">View all <Crm.ArrowForward size={16} /></Button>
           </div>
           <div className="attention-list">
-            <TaskRow initials="TN" person="Thandi Ndlovu" detail="New enquiry · Toyota Corolla Cross" time="12 min ago" status="New lead" />
-            <TaskRow initials="LM" person="Liam Moyo" detail="Follow-up · Volkswagen Polo" time="Due 09:45" status="Follow up" />
-            <TaskRow initials="SK" person="Sihle Khumalo" detail="Workshop visit · Ford EcoSport" time="Due 13:00" status="In progress" />
+            {remaining.slice(0, 3).map(task => {
+              const { lead } = task;
+              return <TaskRow key={task.title} initials={initials(lead.person)} person={lead.person}
+                detail={task.lead.car.name} time={`Due ${task.time}`} status={lead.status}
+                onOpen={() => demo.selectLead(lead)} />;
+            })}
+            {!remaining.length && <p className="app-disclaimer">All tasks completed for today.</p>}
           </div>
           <div className="attention-bottom">
             <span className="attention-clock"><Crm.Speed size={18} /> Your team's next step, at a glance.</span>
@@ -1080,7 +1123,9 @@ function TaskRow({
   detail,
   time,
   status,
+  onOpen,
 }: {
+  onOpen: () => void;
   initials: string;
   person: string;
   detail: string;
@@ -1088,20 +1133,20 @@ function TaskRow({
   status: string;
 }) {
   return (
-    <div className="task-row">
+    <button type="button" className="task-row" aria-haspopup="dialog" onClick={onOpen}>
       <span className="task-avatar">{initials}</span>
-      <div className="task-description">
+      <span className="task-description">
         <b>{person}</b>
         <span>{detail}</span>
-      </div>
+      </span>
       <span
-        className={`task-status ${status === "New lead" ? "status-new" : status === "In progress" ? "status-progress" : ""}`}
+        className={`task-status ${status === "New enquiry" ? "status-new" : status === "Appointment" ? "status-available" : "status-progress"}`}
       >
         {status}
       </span>
       <time>{time}</time>
       <Crm.NorthEast size={16} className="task-open" />
-    </div>
+    </button>
   );
 }
 function ChartBar({
@@ -1127,7 +1172,7 @@ function CompletionToggle({ task, done, onToggle }: { task: string; done: boolea
   return (
     <button
       className={`task-check ${done ? "checked" : ""}`}
-      aria-label={`Complete ${task}`}
+      aria-label={`${done ? "Reopen" : "Complete"} ${task}`}
       aria-pressed={done}
       onClick={onToggle}
     >
@@ -1173,11 +1218,11 @@ function StockPage({ search }: { search: string }) {
   );
 }
 
-function LeadsPage({ search }: { search: string }) {
+function LeadsPage({ search, demo }: { search: string; demo: DemoSession }) {
   const [filter, setFilter] = useState("All enquiries");
   const filters = ["All enquiries", "New enquiry", "Follow up", "Appointment"];
   const rows = leads.filter(lead => {
-    const fields = [lead.person, lead.car.name, lead.status, lead.source];
+    const fields = [lead.person, lead.car.name, lead.status, lead.source, demo.owner(lead)];
     return (filter === "All enquiries" || lead.status === filter) && fields.join(" ").toLowerCase().includes(search.trim().toLowerCase());
   });
   return <section className="panel data-panel lead-records" aria-label="Preview customer enquiries">
@@ -1189,10 +1234,10 @@ function LeadsPage({ search }: { search: string }) {
     </div>
     <div className="data-table-head lead-table-head"><span>PERSON</span><span>INTERESTED IN</span><span>STATUS</span><span>LAST ACTIVITY</span></div>
     {rows.map((lead, i) => <div className="data-table-row lead-table-row" key={lead.person}>
-      <div className="lead-person">
+      <button type="button" className="lead-person" aria-haspopup="dialog" onClick={() => demo.selectLead(lead)}>
         <span className={`task-avatar lead-color-${i % 4}`}>{initials(lead.person)}</span>
-        <span><b>{lead.person}</b><small>{lead.source}</small></span>
-      </div>
+        <span><b>{lead.person}</b><small>{lead.source} · {demo.owner(lead)}</small></span>
+      </button>
       <VehiclePreview className="lead-car-name" vehicle={lead.car}>{lead.car.name}</VehiclePreview>
       <span className={`task-status ${lead.status === "New enquiry" ? "status-new" : lead.status === "Appointment" ? "status-available" : "status-progress"}`}>{lead.status}</span>
       <span className="table-muted">{lead.time}</span>
@@ -1201,14 +1246,11 @@ function LeadsPage({ search }: { search: string }) {
   </section>;
 }
 
-function TasksPage({ search }: { search: string }) {
+function TasksPage({ search, demo }: { search: string; demo: DemoSession }) {
   const today = new Date();
-  const [completed, setCompleted] = useState<string[]>([]);
-  const rows = tasks.filter(task => [task.title, task.car.name, task.detail].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
+  const { completed, toggleTask } = demo;
+  const rows = tasks.filter(task => [task.title, task.lead.car.name, task.detail].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
   const nextTask = tasks.find(task => !completed.includes(task.title));
-  function toggleTask(name: string) {
-    setCompleted(current => current.includes(name) ? current.filter(item => item !== name) : [...current, name]);
-  }
   return <>
     <div className="myday-overview">
       <div className="day-date-card"><span>{today.toLocaleDateString("en-ZA", { weekday: "long" })}</span><b>{today.getDate()}</b><small>{today.toLocaleDateString("en-ZA", { month: "long", year: "numeric" })}</small><div><i /> JOHANNESBURG, SA</div></div>
@@ -1222,18 +1264,17 @@ function TasksPage({ search }: { search: string }) {
       <div className="panel-header"><div><span className="panel-kicker">A GOOD PLACE TO BEGIN</span><h2>Your next steps</h2></div><span className="tasks-counter">{rows.length} shown</span></div>
       {rows.map(task => <div className="myday-row" key={task.title}>
         <CompletionToggle task={task.title} done={completed.includes(task.title)} onToggle={() => toggleTask(task.title)} />
-        <div><b>{task.title}</b><span>{task.car.name} · {task.detail}</span></div>
+        <div><b>{task.title}</b><span>{task.lead.car.name} · {task.detail}</span></div>
         <span className="myday-time">{task.time}</span>
-        <VehiclePreview className="task-car" vehicle={task.car} />
+        <VehiclePreview className="task-car" vehicle={task.lead.car} />
       </div>)}
       {rows.length === 0 && <div className="table-empty" role="status">No tasks match this search.</div>}
     </section>
-    <div className="app-disclaimer">Sample tasks reset when you leave this page.</div>
+    <div className="app-disclaimer">Task changes appear on Overview and reset when you refresh.</div>
   </>;
 }
 
 export default function App() {
-  const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const location = useLocation();
   const navigation = useNavigationType();
   useLayoutEffect(() => {
@@ -1252,17 +1293,16 @@ export default function App() {
     };
     document.title = titles[location.pathname] ?? "mzansiMotorStack — Dealership operations, in one place";
   }, [location.pathname]);
+  if (isDemoWorkspace(location.pathname, appMode)) {
+    if (/^\/app\b/i.test(location.pathname)) return <Navigate replace to={location.pathname.replace(/^\/app/i, "/demo")} />;
+    return <Suspense fallback={<main className="route-loading" role="status">Loading sample workspace…</main>}><DemoWorkspace /></Suspense>;
+  }
   return (
     <Suspense fallback={<main className="route-loading" role="status">Loading your workspace…</main>}>
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/pricing" element={<Pricing />} />
       <Route path="/contact" element={<ContactPage />} />
-      <Route path="/demo" element={<AppShell workspace={null} preview />} />
-      <Route path="/demo/stock" element={<AppShell workspace={null} preview />} />
-      <Route path="/demo/leads" element={<AppShell workspace={null} preview />} />
-      <Route path="/demo/tasks" element={<AppShell workspace={null} preview />} />
-      <Route path="/demo/components" element={<AppShell workspace={null} preview />} />
       <Route path="/tutorial" element={<Tutorial />} />
       <Route path="/privacy" element={<PrivacyNotice />} />
       <Route path="/terms" element={<TermsNotice />} />
@@ -1272,14 +1312,14 @@ export default function App() {
       <Route path="/login/*" element={<PublicAuth mode="login" />} />
       <Route path="/account/*" element={<ClerkProtected><AccountPage /></ClerkProtected>} />
       <Route path="/accept-invite" element={<AcceptInvitePage />} />
-      <Route path="/onboarding" element={<ClerkProtected><OnboardingWizard onSubmitted={(name) => setWorkspace({ name, email: "", branch: "Default dealership" })} /></ClerkProtected>} />
+      <Route path="/onboarding" element={<ClerkProtected><OnboardingWizard /></ClerkProtected>} />
       <Route path="/app/team" element={<ClerkProtected><InviteStaffPage /></ClerkProtected>} />
       <Route path="/access-denied" element={<main className="clerk-auth-page"><Brand /><h1>You don’t have access to this dealership</h1><p>Ask a dealership owner to invite you with the correct work email and role.</p><Link className="button button-dark" to="/account">Manage your account</Link></main>} />
-      <Route path="/app" element={<WorkspaceRoute workspace={workspace} />} />
-      <Route path="/app/stock" element={<WorkspaceRoute workspace={workspace} />} />
-      <Route path="/app/leads" element={<WorkspaceRoute workspace={workspace} />} />
-      <Route path="/app/tasks" element={<WorkspaceRoute workspace={workspace} />} />
-      <Route path="/app/imports" element={<WorkspaceRoute workspace={workspace} />} />
+      <Route path="/app" element={<WorkspaceRoute />} />
+      <Route path="/app/stock" element={<WorkspaceRoute />} />
+      <Route path="/app/leads" element={<WorkspaceRoute />} />
+      <Route path="/app/tasks" element={<WorkspaceRoute />} />
+      <Route path="/app/imports" element={<WorkspaceRoute />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     <AssistantHost />

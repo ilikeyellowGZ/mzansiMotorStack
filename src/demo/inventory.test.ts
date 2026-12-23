@@ -21,7 +21,7 @@ describe("demo inventory", () => {
   it("links each task to the same car as the buyer's enquiry", () => {
     for (const task of tasks) {
       const lead = leads.find(({ person }) => task.title.includes(person));
-      expect(lead?.car).toBe(task.car);
+      expect(lead).toBe(task.lead);
       expect(lead?.status === "Appointment").toBe(Boolean(task.appointment));
     }
   });

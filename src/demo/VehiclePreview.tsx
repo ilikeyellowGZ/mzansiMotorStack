@@ -16,7 +16,11 @@ function VehicleDialog({ vehicle, onClose }: { vehicle: Vehicle; onClose: () => 
   const { author, source, license } = credits[vehicle.id];
   const added = stockDate(vehicle.daysInStock);
   return (
-    <dialog className="vehicle-dialog" ref={node => node?.showModal()} onClose={onClose} aria-label={vehicle.name}>
+    <dialog className="vehicle-dialog" ref={node => node?.showModal()} onClose={event => {
+      // A car can be opened inside the enquiry or record drawer.
+      event.stopPropagation();
+      onClose();
+    }} aria-label={vehicle.name}>
       <form method="dialog">
         <div>
           <span className="panel-kicker">{vehicle.year} · {vehicle.status}</span>
