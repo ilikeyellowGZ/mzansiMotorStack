@@ -20,6 +20,9 @@ import { useAuth } from "@clerk/react";
 import { AssistantHost } from "./assistant/AssistantHost";
 import { AdCarousel } from "./marketing/AdCarousel";
 import { MarketingContent } from "./marketing/MarketingContent";
+import { askingPrice, mileage, stockCount, stockDate, stockStatuses, vehicleById, vehicles } from "./demo/inventory";
+import { initials, leads, tasks } from "./demo/activity";
+import { StockRow, VehiclePreview } from "./demo/VehiclePreview";
 import { Brand } from "./brand/Brand";
 
 type Workspace = { name: string; email: string; branch: string };
@@ -354,7 +357,7 @@ function Tutorial() {
               <div>
                 <h2>Explore a sample dealership</h2>
                 <p>
-                  The demo uses fictional vehicles, enquiries and tasks. Move
+                  Explore real car models and photos with sample prices, buyers and tasks. Move
                   through Overview, Stock, Leads and My day from the left
                   navigation.
                 </p>
@@ -585,9 +588,7 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
   const [liveLoading, setLiveLoading] = useState(false);
   const location = useLocation();
   const isPreview = preview || appMode === "demo";
-  const normalizedPath = location.pathname.startsWith("/demo")
-    ? location.pathname.replace(/^\/demo/, "/app") || "/app"
-    : location.pathname;
+  const normalizedPath = location.pathname.replace(/^\/demo\b/, "/app").replace(/\/+$/, "");
   const activeWorkspace = isPreview ? workspace : liveWorkspace;
   const destinations = navItems.filter(item => !isPreview || item.to !== "/app/imports")
     .map(item => ({ ...item, to: isPreview ? item.to.replace("/app", "/demo") : item.to }));
@@ -675,7 +676,7 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
     },
     "/app/stock": {
       title: "Your stock",
-      sub: "A clear view of the vehicles in your workspace.",
+      sub: isPreview ? "Select a vehicle to view its photo and details." : "A clear view of the vehicles in your workspace.",
     },
     "/app/leads": {
       title: "Customer enquiries",
@@ -739,7 +740,7 @@ function AppShell({ workspace, preview = false, identityKey = "" }: { workspace:
               {({ isActive }) => <>
                 <item.icon filled={isActive} />
                 <span>{item.label}</span>
-                {isPreview && item.label === "Leads" && <i className="nav-count">3</i>}
+                {isPreview && item.label === "Leads" && <i className="nav-count">{leads.filter(lead => lead.status === "Follow up").length}</i>}
               </>}
             </NavLink>
           ))}
@@ -920,14 +921,29 @@ function formatCurrencyMinor(amount: number) {
 }
 
 function Overview() {
+  const appointments = tasks.filter(task => task.appointment);
   return (
     <>
       <div className="metric-grid">
-        <MetricCard to="/demo/stock" label="Vehicles in stock" value="24" trend="3 added this month" icon={<Crm.GarageHome size={22} />} tone="pine" />
-        <MetricCard to="/demo/leads" label="Open enquiries" value="08" trend="3 need a follow-up" icon={<Crm.Group size={22} />} tone="mint" />
-        <MetricCard to="/demo/tasks" label="Appointments today" value="04" trend="Next one at 10:30" icon={<Crm.CalendarMonth size={22} />} tone="gold" />
-        <MetricCard to="/demo/tasks" label="Tasks to complete" value="06" trend="2 are due today" icon={<Crm.TaskAlt size={22} />} tone="paper" />
+        <MetricCard to="/demo/stock" label="Vehicles in stock" value={String(vehicles.length)} trend={`${vehicles.filter(car => car.daysInStock < 7).length} added in the last 7 days`} icon={<Crm.GarageHome size={22} />} tone="pine" />
+        <MetricCard to="/demo/leads" label="Open enquiries" value={String(leads.length).padStart(2, "0")} trend={`${leads.filter(lead => lead.status === "Follow up").length} need a follow-up`} icon={<Crm.Group size={22} />} tone="mint" />
+        <MetricCard to="/demo/tasks" label="Appointments today" value={String(appointments.length).padStart(2, "0")} trend={`First one at ${appointments[0].time}`} icon={<Crm.CalendarMonth size={22} />} tone="gold" />
+        <MetricCard to="/demo/tasks" label="Tasks to complete" value={String(tasks.length).padStart(2, "0")} trend="Due today" icon={<Crm.TaskAlt size={22} />} tone="paper" />
       </div>
+      <section className="panel stock-panel dashboard-stock-panel" aria-labelledby="recent-stock-heading">
+        <div className="panel-header">
+          <div><span className="panel-kicker">INVENTORY | PREVIEW</span><h2 id="recent-stock-heading">Recently added</h2></div>
+          <Button to="/demo/stock" variant="quiet">View stock <Crm.ArrowForward size={16} /></Button>
+        </div>
+        <div className="stock-list">
+          {vehicles.slice(0, 3).map(vehicle => <StockRow key={vehicle.id} vehicle={vehicle} />)}
+        </div>
+        <div className="stock-foot">
+          <span><i className="stock-dot dot-green" /> {stockCount("Available")} available</span>
+          <span><i className="stock-dot dot-amber" /> {stockCount("In preparation")} in prep</span>
+          <span><i className="stock-dot dot-grey" /> {stockCount("Reserved")} reserved</span>
+        </div>
+      </section>
       <div className="dashboard-grid">
         <section className="panel performance-panel" aria-labelledby="activity-heading">
           <div className="panel-header">
@@ -959,9 +975,9 @@ function Overview() {
             <Button to="/demo/tasks" variant="quiet">View all <Crm.ArrowForward size={16} /></Button>
           </div>
           <div className="attention-list">
-            <TaskRow initials="TN" person="Thandi Ndlovu" detail="New enquiry - Toyota Corolla Cross" time="12 min ago" status="New lead" />
-            <TaskRow initials="LM" person="Liam Moyo" detail="Follow-up - Volkswagen Polo" time="Due 10:30" status="Follow up" />
-            <TaskRow initials="SK" person="Sihle Khumalo" detail="Vehicle prep - Ford EcoSport" time="Due today" status="In progress" />
+            <TaskRow initials="TN" person="Thandi Ndlovu" detail="New enquiry · Toyota Corolla Cross" time="12 min ago" status="New lead" />
+            <TaskRow initials="LM" person="Liam Moyo" detail="Follow-up · Volkswagen Polo" time="Due 09:45" status="Follow up" />
+            <TaskRow initials="SK" person="Sihle Khumalo" detail="Workshop visit · Ford EcoSport" time="Due 13:00" status="In progress" />
           </div>
           <div className="attention-bottom">
             <span className="attention-clock"><Crm.Speed size={18} /> Your team's next step, at a glance.</span>
@@ -969,23 +985,7 @@ function Overview() {
           </div>
         </section>
       </div>
-      <section className="panel stock-panel dashboard-stock-panel" aria-labelledby="recent-stock-heading">
-        <div className="panel-header">
-          <div><span className="panel-kicker">INVENTORY | PREVIEW</span><h2 id="recent-stock-heading">Recently added</h2></div>
-          <Button to="/demo/stock" variant="quiet">View stock <Crm.ArrowForward size={16} /></Button>
-        </div>
-        <div className="stock-list">
-          <StockRow name="Volkswagen Polo" detail="2021 - 1.0 TSI Comfortline" price="R 239 900" swatch="sand" />
-          <StockRow name="Toyota Corolla Cross" detail="2022 - 1.8 XS CVT" price="R 319 900" swatch="green" />
-          <StockRow name="Ford EcoSport" detail="2020 - 1.0 EcoBoost" price="R 184 900" swatch="blue" />
-        </div>
-        <div className="stock-foot">
-          <span><i className="stock-dot dot-green" /> 18 available</span>
-          <span><i className="stock-dot dot-amber" /> 4 in prep</span>
-          <span><i className="stock-dot dot-grey" /> 2 reserved</span>
-        </div>
-      </section>
-      <div className="app-disclaimer">Illustrative preview data only. No dealership systems are connected.</div>
+      <div className="app-disclaimer">Real vehicle photos with sample prices, mileage and customer records.</div>
     </>
   );
 }
@@ -1001,9 +1001,9 @@ function ComponentGallery() {
         <section className="panel gallery-panel"><div className="panel-header"><div><span className="panel-kicker">ACTIONS</span><h2>Buttons and links</h2></div></div><div className="gallery-actions"><Button to="/demo">Primary action <Crm.ArrowForward size={18} /></Button><Button to="/demo/stock" variant="dark">Open stock</Button><Button to="/demo/leads" variant="outline">Secondary action</Button><Button to="/demo/tasks" variant="quiet">Quiet action</Button></div></section>
         <section className="panel gallery-panel"><div className="panel-header"><div><span className="panel-kicker">FIELDS</span><h2>Search and selection</h2></div></div><label className="gallery-field">Vehicle or customer<input type="search" placeholder="e.g. Corolla Cross" /></label><label className="gallery-field">Stock status<select defaultValue="available"><option value="available">Available</option><option value="prep">In preparation</option><option value="reserved">Reserved</option></select></label></section>
         <section className="panel gallery-panel"><div className="panel-header"><div><span className="panel-kicker">STATUS</span><h2>Clear state labels</h2></div></div><div className="gallery-statuses"><span className="table-status status-available"><i />Available</span><span className="table-status status-reserved"><i />Reserved</span><span className="task-status status-new">New enquiry</span><span className="task-status status-progress">In preparation</span></div></section>
-        <section className="panel gallery-panel"><div className="panel-header"><div><span className="panel-kicker">RECORDS</span><h2>Vehicle summary</h2></div><span className="task-status status-available">Available</span></div><div className="gallery-vehicle"><div className="stock-vehicle stock-green"><Crm.DirectionsCar filled size={26} /></div><div><b>Toyota Corolla Cross</b><span>2022 - 1.8 XS CVT</span></div><strong>R 319 900</strong></div></section>
+        <section className="panel gallery-panel"><div className="panel-header"><div><span className="panel-kicker">RECORDS</span><h2>Vehicle summary</h2></div><span className="task-status status-available">Available</span></div><StockRow vehicle={vehicleById("cross")} /></section>
         <section className="panel gallery-panel gallery-wide"><div className="panel-header"><div><span className="panel-kicker">FEEDBACK</span><h2>Save and empty states</h2></div></div><div className="gallery-feedback" role="status"><Crm.Check size={18} /><span><b>Changes saved</b><small>Your vehicle details are up to date.</small></span></div><div className="gallery-empty"><Crm.DirectionsCar size={20} /><b>No vehicles match this search</b><span>Try a different model or clear the stock filter.</span></div></section>
-        <section className="panel gallery-panel"><div className="panel-header"><div><span className="panel-kicker">METRICS</span><h2>Quiet performance summary</h2></div></div><div className="gallery-metrics"><div><span>Available stock</span><b>18</b></div><div><span>Open enquiries</span><b>08</b></div><div><span>Price total</span><b>R 4.8m</b></div></div><div className="gallery-chart" role="img" aria-label="Illustrative weekly enquiry activity chart"><i style={{ height: "42%" }} /><i style={{ height: "68%" }} /><i style={{ height: "54%" }} /><i style={{ height: "78%" }} /><i style={{ height: "60%" }} /><i style={{ height: "91%" }} /><i style={{ height: "72%" }} /></div><div className="gallery-legend"><span><i />Enquiries this week</span><span>Illustrative preview values</span></div></section>
+        <section className="panel gallery-panel"><div className="panel-header"><div><span className="panel-kicker">METRICS</span><h2>Quiet performance summary</h2></div></div><div className="gallery-metrics"><div><span>Available stock</span><b>{stockCount("Available")}</b></div><div><span>Open enquiries</span><b>{leads.length}</b></div><div><span>Price total</span><b>R {(vehicles.reduce((sum, car) => sum + car.price, 0) / 1_000_000).toFixed(1)}m</b></div></div><div className="gallery-chart" role="img" aria-label="Illustrative weekly enquiry activity chart"><i style={{ height: "42%" }} /><i style={{ height: "68%" }} /><i style={{ height: "54%" }} /><i style={{ height: "78%" }} /><i style={{ height: "60%" }} /><i style={{ height: "91%" }} /><i style={{ height: "72%" }} /></div><div className="gallery-legend"><span><i />Enquiries this week</span><span>Illustrative preview values</span></div></section>
         <section className="panel gallery-panel"><div className="panel-header"><div><span className="panel-kicker">ACTIVITY</span><h2>Record history and checklist</h2></div><button className="icon-button" aria-label="More activity options"><Crm.MoreHoriz size={20} /></button></div><ol className="gallery-timeline"><li><i /><span><b>New enquiry received</b><small>Thandi Ndlovu · Toyota Corolla Cross · Today, 09:12</small></span></li><li><i /><span><b>Viewing scheduled</b><small>Tomorrow, 14:30 · Dealership floor</small></span></li></ol><div className="gallery-checklist"><span><Crm.Check size={16} /> Confirm buyer details</span><span><Crm.RadioButtonUnchecked size={18} /> Prepare vehicle for viewing</span></div><button className="button button-outline" disabled>Save changes</button></section>
       </div>
       <GalleryExtended />
@@ -1017,6 +1017,7 @@ function GalleryExtended() {
   const [toast, setToast] = useState("");
   const [selected, setSelected] = useState(false);
   const [pageNumber, setPageNumber] = useState(1);
+  const example = vehicleById(pageNumber === 1 ? "cross" : "polo");
   return <>
     <div className="gallery-grid">
       <section className="panel gallery-panel">
@@ -1039,12 +1040,12 @@ function GalleryExtended() {
       </section>
       <section className="panel gallery-panel gallery-wide">
         <div className="panel-header"><div><span className="panel-kicker">DATA</span><h2>Table, selection and pagination</h2></div></div>
-        <div className="gallery-table-scroll"><table className="gallery-table"><thead><tr><th scope="col">Select</th><th scope="col">Vehicle</th><th scope="col">Status</th><th scope="col">Price</th></tr></thead><tbody><tr><td><input type="checkbox" aria-label={`Select ${pageNumber === 1 ? "Toyota Corolla Cross" : "Volkswagen Polo"}`} checked={selected} onChange={event => setSelected(event.target.checked)} /></td><td>{pageNumber === 1 ? "Toyota Corolla Cross" : "Volkswagen Polo"}</td><td><span className="table-status status-available">Available</span></td><td>{pageNumber === 1 ? "R 319 900" : "R 239 900"}</td></tr></tbody></table></div>
+        <div className="gallery-table-scroll"><table className="gallery-table"><thead><tr><th scope="col">Select</th><th scope="col">Vehicle</th><th scope="col">Status</th><th scope="col">Price</th></tr></thead><tbody><tr><td><input type="checkbox" aria-label={`Select ${example.name}`} checked={selected} onChange={event => setSelected(event.target.checked)} /></td><td><VehiclePreview className="lead-car-name" vehicle={example}>{example.name}</VehiclePreview></td><td><span className="table-status status-available">{example.status}</span></td><td>{askingPrice(example)}</td></tr></tbody></table></div>
         <div className="gallery-table-footer"><button className="button button-outline" disabled={!selected} onClick={() => setToast("Bulk actions are preview only")}>Bulk action</button><nav aria-label="Gallery table pages"><button className="button button-quiet" disabled={pageNumber === 1} onClick={() => {setPageNumber(1); setSelected(false);}}>Previous</button><span>Page {pageNumber} of 2</span><button className="button button-quiet" disabled={pageNumber === 2} onClick={() => {setPageNumber(2); setSelected(false);}}>Next</button></nav></div>
       </section>
     </div>
     <dialog ref={dialogRef} className="gallery-dialog" aria-labelledby="gallery-dialog-title"><form method="dialog"><span className="panel-kicker">PREVIEW DIALOG</span><h2 id="gallery-dialog-title">Confirm this action</h2><p>This example will not change dealership data.</p><div className="gallery-actions"><button type="submit" className="button button-outline">Cancel</button><button type="submit" className="button button-primary">Confirm preview</button></div></form></dialog>
-    <dialog ref={drawerRef} className="gallery-dialog gallery-drawer" aria-labelledby="gallery-drawer-title"><form method="dialog"><div className="panel-header"><h2 id="gallery-drawer-title">Record details</h2><button type="submit" className="icon-button" aria-label="Close drawer"><Crm.Close size={20} /></button></div><p>Toyota Corolla Cross</p><p>2022 · 1.8 XS CVT · R 319 900</p><span className="table-status status-available">Available</span></form></dialog>
+    <dialog ref={drawerRef} className="gallery-dialog gallery-drawer" aria-labelledby="gallery-drawer-title"><form method="dialog"><div className="panel-header"><h2 id="gallery-drawer-title">Record details</h2><button type="submit" className="icon-button" aria-label="Close drawer"><Crm.Close size={20} /></button></div><StockRow vehicle={vehicleById("cross")} /><span className="table-status status-available">Available</span></form></dialog>
   </>;
 }
 
@@ -1103,30 +1104,6 @@ function TaskRow({
     </div>
   );
 }
-function StockRow({
-  name,
-  detail,
-  price,
-  swatch,
-}: {
-  name: string;
-  detail: string;
-  price: string;
-  swatch: string;
-}) {
-  return (
-    <div className="stock-row">
-      <div className={`stock-vehicle stock-${swatch}`}>
-        <Crm.DirectionsCar filled size={26} />
-      </div>
-      <div className="stock-model">
-        <b>{name}</b>
-        <span>{detail}</span>
-      </div>
-      <strong>{price}</strong>
-    </div>
-  );
-}
 function ChartBar({
   day,
   height,
@@ -1161,67 +1138,64 @@ function CompletionToggle({ task, done, onToggle }: { task: string; done: boolea
 
 function StockPage({ search }: { search: string }) {
   const [filter, setFilter] = useState("All stock");
-  const vehicles = [
-    ["Volkswagen Polo", "1.0 TSI Comfortline · 2021", "Available", "Today", "R 239 900", "sand"],
-    ["Toyota Corolla Cross", "1.8 XS CVT · 2022", "Available", "Yesterday", "R 319 900", "green"],
-    ["Ford EcoSport", "1.0 EcoBoost · 2020", "In preparation", "4 Nov", "R 184 900", "blue"],
-    ["Suzuki Swift", "1.2 GL · 2022", "Reserved", "3 Nov", "R 169 900", "sand"],
-  ];
-  const filters = ["All stock", "Available", "In preparation", "Reserved"];
-  const rows = vehicles.filter((row) => {
-    const matchesFilter = filter === "All stock" || row[2] === filter;
-    const matchesSearch = `${row[0]} ${row[1]} ${row[2]}`.toLowerCase().includes(search.trim().toLowerCase());
-    return matchesFilter && matchesSearch;
+  const filters = ["All stock", ...stockStatuses] as const;
+  const query = search.trim().toLowerCase();
+  const rows = vehicles.filter(car => {
+    const fields = [car.name, car.variant, car.year, car.colour, car.fuel, car.gearbox, car.status];
+    return (filter === "All stock" || car.status === filter) && fields.join(" ").toLowerCase().includes(query);
   });
   return (
     <>
       <div className="table-toolbar">
         <div className="table-filters" role="group" aria-label="Filter vehicles by stock status">
-          {filters.map((item) => <button key={item} className={`filter-pill ${filter === item ? "active" : ""}`} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}<span>{item === "All stock" ? vehicles.length : vehicles.filter(row => row[2] === item).length}</span></button>)}
+          {filters.map((item) => <button key={item} className={`filter-pill ${filter === item ? "active" : ""}`} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}<span>{item === "All stock" ? vehicles.length : stockCount(item)}</span></button>)}
         </div>
         <span className="table-result-count" aria-live="polite">{rows.length} shown</span>
       </div>
       <section className="panel data-panel vehicle-records" aria-label="Preview vehicle inventory">
-        <div className="data-table-head"><span>VEHICLE</span><span>STOCK STATUS</span><span>ADDED</span><span>ASKING PRICE</span><span /></div>
-        {rows.map((row) => <div className="data-table-row" key={row[0]}>
-          <div className="table-vehicle"><div className={`stock-vehicle stock-${row[5]}`}><Crm.DirectionsCar filled size={26} /></div><span><b>{row[0]}</b><small>{row[1]}</small></span></div>
-          <span className={`table-status ${row[2] === "Available" ? "status-available" : row[2] === "Reserved" ? "status-reserved" : "status-progress"}`}><i />{row[2]}</span>
-          <span className="table-muted">{row[3]}</span><b className="currency-value">{row[4]}</b>
-          <button className="icon-button" aria-label={`More actions for ${row[0]}`}><Crm.MoreHoriz size={20} /></button>
+        <div className="data-table-head"><span>VEHICLE</span><span>STOCK STATUS</span><span>ADDED</span><span>ASKING PRICE</span></div>
+        {rows.map(car => <div className="data-table-row" key={car.id}>
+          <VehiclePreview className="table-vehicle" vehicle={car}>
+            <span>
+              <b>{car.name}</b>
+              <small>{car.year} · {car.variant}</small>
+              <small>{mileage(car)} · {car.gearbox} · {car.fuel}</small>
+            </span>
+          </VehiclePreview>
+          <span className={`table-status ${car.status === "Available" ? "status-available" : car.status === "Reserved" ? "status-reserved" : "status-progress"}`}><i />{car.status}</span>
+          <span className="table-muted">{stockDate(car.daysInStock)}</span>
+          <b className="currency-value">{askingPrice(car)}</b>
         </div>)}
         {rows.length === 0 && <div className="table-empty" role="status">No vehicles match this search and filter.</div>}
       </section>
-      <div className="app-disclaimer">Sample vehicle details for preview only.</div>
+      <div className="app-disclaimer">Prices, mileage and availability are examples.</div>
     </>
   );
 }
 
 function LeadsPage({ search }: { search: string }) {
   const [filter, setFilter] = useState("All enquiries");
-  const leads = [
-    ["Thandi Ndlovu", "Toyota Corolla Cross", "New enquiry", "12 min ago", "TN"],
-    ["Liam Moyo", "Volkswagen Polo", "Follow up", "Today, 09:15", "LM"],
-    ["Sihle Khumalo", "Ford EcoSport", "Appointment", "Yesterday", "SK"],
-    ["Amara Mwale", "Suzuki Swift", "Follow up", "Yesterday", "AM"],
-  ];
   const filters = ["All enquiries", "New enquiry", "Follow up", "Appointment"];
-  const rows = leads.filter((row) => {
-    const matchesFilter = filter === "All enquiries" || row[2] === filter;
-    const matchesSearch = `${row[0]} ${row[1]} ${row[2]}`.toLowerCase().includes(search.trim().toLowerCase());
-    return matchesFilter && matchesSearch;
+  const rows = leads.filter(lead => {
+    const fields = [lead.person, lead.car.name, lead.status, lead.source];
+    return (filter === "All enquiries" || lead.status === filter) && fields.join(" ").toLowerCase().includes(search.trim().toLowerCase());
   });
   return <section className="panel data-panel lead-records" aria-label="Preview customer enquiries">
     <div className="table-toolbar">
       <div className="table-filters" role="group" aria-label="Filter enquiries by status">
-        {filters.map((item) => <button key={item} className={`filter-pill ${filter === item ? "active" : ""}`} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}<span>{item === "All enquiries" ? leads.length : leads.filter(row => row[2] === item).length}</span></button>)}
+        {filters.map((item) => <button key={item} className={`filter-pill ${filter === item ? "active" : ""}`} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}<span>{item === "All enquiries" ? leads.length : leads.filter(lead => lead.status === item).length}</span></button>)}
       </div>
       <span className="table-result-count" aria-live="polite">{rows.length} shown</span>
     </div>
-    <div className="data-table-head lead-table-head"><span>PERSON</span><span>INTERESTED IN</span><span>STATUS</span><span>LAST ACTIVITY</span><span /></div>
-    {rows.map((row, i) => <div className="data-table-row lead-table-row" key={row[0]}>
-      <div className="lead-person"><span className={`task-avatar lead-color-${i}`}>{row[4]}</span><span><b>{row[0]}</b><small>Buyer enquiry · Preview</small></span></div>
-      <span className="lead-car-name">{row[1]}</span><span className={`task-status ${row[2] === "New enquiry" ? "status-new" : row[2] === "Appointment" ? "status-available" : "status-progress"}`}>{row[2]}</span><span className="table-muted">{row[3]}</span>
-      <button className="icon-button" aria-label={`More actions for ${row[0]}`}><Crm.MoreHoriz size={20} /></button>
+    <div className="data-table-head lead-table-head"><span>PERSON</span><span>INTERESTED IN</span><span>STATUS</span><span>LAST ACTIVITY</span></div>
+    {rows.map((lead, i) => <div className="data-table-row lead-table-row" key={lead.person}>
+      <div className="lead-person">
+        <span className={`task-avatar lead-color-${i % 4}`}>{initials(lead.person)}</span>
+        <span><b>{lead.person}</b><small>{lead.source}</small></span>
+      </div>
+      <VehiclePreview className="lead-car-name" vehicle={lead.car}>{lead.car.name}</VehiclePreview>
+      <span className={`task-status ${lead.status === "New enquiry" ? "status-new" : lead.status === "Appointment" ? "status-available" : "status-progress"}`}>{lead.status}</span>
+      <span className="table-muted">{lead.time}</span>
     </div>)}
     {rows.length === 0 && <div className="table-empty" role="status">No enquiries match this search and filter.</div>}
   </section>;
@@ -1230,13 +1204,8 @@ function LeadsPage({ search }: { search: string }) {
 function TasksPage({ search }: { search: string }) {
   const today = new Date();
   const [completed, setCompleted] = useState<string[]>([]);
-  const tasks = [
-    ["Follow up with Liam Moyo", "Volkswagen Polo enquiry · confirm viewing time", "10:30", "LM"],
-    ["Check in on Ford EcoSport prep", "Workshop update · Sihle is assigned", "12:00", "SK"],
-    ["Review the new enquiry from Thandi", "Toyota Corolla Cross · today’s first response", "14:00", "TN"],
-  ];
-  const rows = tasks.filter((row) => `${row[0]} ${row[1]}`.toLowerCase().includes(search.trim().toLowerCase()));
-  const nextTask = tasks.find(([name]) => !completed.includes(name));
+  const rows = tasks.filter(task => [task.title, task.car.name, task.detail].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
+  const nextTask = tasks.find(task => !completed.includes(task.title));
   function toggleTask(name: string) {
     setCompleted(current => current.includes(name) ? current.filter(item => item !== name) : [...current, name]);
   }
@@ -1244,23 +1213,22 @@ function TasksPage({ search }: { search: string }) {
     <div className="myday-overview">
       <div className="day-date-card"><span>{today.toLocaleDateString("en-ZA", { weekday: "long" })}</span><b>{today.getDate()}</b><small>{today.toLocaleDateString("en-ZA", { month: "long", year: "numeric" })}</small><div><i /> JOHANNESBURG, SA</div></div>
       <div className="myday-stats" aria-live="polite">
-        <div><span>To do today</span><b>{String(6 - completed.length).padStart(2, "0")}</b><small>Across your workspace</small></div>
-        <div><span>Completed</span><b>{String(4 + completed.length).padStart(2, "0")}</b><small>Nice work so far</small></div>
-        <div><span>Coming up next</span><b>{nextTask?.[2] ?? "—"}</b><small>{nextTask?.[0] ?? "No more preview tasks"}</small></div>
+        <div><span>To do today</span><b>{String(tasks.length - completed.length).padStart(2, "0")}</b><small>Across your workspace</small></div>
+        <div><span>Completed</span><b>{String(completed.length).padStart(2, "0")}</b><small>Marked done today</small></div>
+        <div><span>Coming up next</span><b>{nextTask?.time ?? "—"}</b><small>{nextTask?.title ?? "No more preview tasks"}</small></div>
       </div>
     </div>
     <section className="panel myday-panel">
       <div className="panel-header"><div><span className="panel-kicker">A GOOD PLACE TO BEGIN</span><h2>Your next steps</h2></div><span className="tasks-counter">{rows.length} shown</span></div>
-      {rows.map((row) => <div className="myday-row" key={row[0]}>
-        <CompletionToggle task={row[0]} done={completed.includes(row[0])} onToggle={() => toggleTask(row[0])} />
-        <div><b>{row[0]}</b><span>{row[1]}</span></div>
-        <span className="myday-time">{row[2]}</span>
-        <span className="task-avatar">{row[3]}</span>
-        <button className="icon-button" aria-label={`More actions for ${row[0]}`}><Crm.MoreHoriz size={20} /></button>
+      {rows.map(task => <div className="myday-row" key={task.title}>
+        <CompletionToggle task={task.title} done={completed.includes(task.title)} onToggle={() => toggleTask(task.title)} />
+        <div><b>{task.title}</b><span>{task.car.name} · {task.detail}</span></div>
+        <span className="myday-time">{task.time}</span>
+        <VehiclePreview className="task-car" vehicle={task.car} />
       </div>)}
       {rows.length === 0 && <div className="table-empty" role="status">No tasks match this search.</div>}
     </section>
-    <div className="app-disclaimer">The sample tasks are local preview content; completion is not saved.</div>
+    <div className="app-disclaimer">Sample tasks reset when you leave this page.</div>
   </>;
 }
 

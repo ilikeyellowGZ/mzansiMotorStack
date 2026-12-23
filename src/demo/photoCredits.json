@@ -1,0 +1,146 @@
+{
+  "polo": {
+    "author": "Vauxford",
+    "source": "2018_Volkswagen_Polo_SE_1.0_Front.jpg",
+    "license": "licenses/by-sa/4.0/",
+    "width": 960
+  },
+  "cross": {
+    "author": "Elise240SX",
+    "source": "2022_Toyota_Corolla_Cross_L_FWD,_Front_Left,_11-21-2021.jpg",
+    "license": "licenses/by-sa/4.0/",
+    "width": 960
+  },
+  "ecosport": {
+    "author": "Vauxford",
+    "source": "2018_Ford_Ecosport_Zetec_facelift_1.0.jpg",
+    "license": "licenses/by-sa/4.0/",
+    "width": 500
+  },
+  "swift": {
+    "author": "Ethan Llamas",
+    "source": "2019_Suzuki_Swift_1.2_GL_in_Metallic_Speedy_Blue,_front_left.jpg",
+    "license": "licenses/by-sa/4.0/",
+    "width": 960
+  },
+  "hilux": {
+    "author": "Vauxford",
+    "source": "2021_Toyota_Hilux_Invincible_D-4D_4WD_2.4.jpg",
+    "license": "licenses/by-sa/4.0/",
+    "width": 960
+  },
+  "ranger": {
+    "author": "Calreyn88",
+    "source": "2023_Ford_Ranger_Wildtrak.jpg",
+    "license": "publicdomain/zero/1.0/",
+    "width": 960
+  },
+  "tiguan": {
+    "author": "© M 93",
+    "source": "VW_Tiguan_Life_(II,_Facelift)_–_f_03012021.jpg",
+    "license": "licenses/by-sa/3.0/de/",
+    "width": 960
+  },
+  "bmw": {
+    "author": "Vauxford",
+    "source": "2019_BMW_330i_M_Sport_2.0_Front.jpg",
+    "license": "licenses/by-sa/4.0/",
+    "width": 960
+  },
+  "a3": {
+    "author": "Alexander Migl",
+    "source": "Audi_A3_8Y_Sedan_IMG_3838.jpg",
+    "license": "licenses/by-sa/4.0/",
+    "width": 960
+  },
+  "cx5": {
+    "author": "Vauxford",
+    "source": "2019_Mazda_CX-5_SE-L_NAV+_Diesel_2.2_Front.jpg",
+    "license": "licenses/by-sa/4.0/",
+    "width": 960
+  },
+  "fortuner": {
+    "author": "Andra Febrian",
+    "source": "2021_Toyota_Fortuner_SRZ_2.7_4x2_(Indonesia)_front_view_01.jpg",
+    "license": "licenses/by-sa/4.0/",
+    "width": 500
+  },
+  "picanto": {
+    "author": "Vauxford",
+    "source": "2018_Kia_Picanto_3_Automatic_1.2_Front.jpg",
+    "license": "licenses/by-sa/4.0/",
+    "width": 960
+  },
+  "qashqai": {
+    "author": "Vauxford",
+    "source": "2019_Nissan_Qashqai_Acenta_Premium_Front.jpg",
+    "license": "licenses/by-sa/4.0/",
+    "width": 960
+  },
+  "jazz": {
+    "author": "Vauxford",
+    "source": "2017_Honda_Jazz_SE_1.3_Front.jpg",
+    "license": "licenses/by-sa/4.0/",
+    "width": 960
+  },
+  "tucson": {
+    "author": "Vauxford",
+    "source": "2021_Hyundai_Tucson_Ultimate_T-GDi_MHEV_1.6_Front.jpg",
+    "license": "licenses/by-sa/4.0/",
+    "width": 960
+  },
+  "mercedes": {
+    "author": "Tokumeigakarinoaoshima",
+    "source": "Mercedes-Benz_C200_AVANTGARDE_(W205)_front.JPG",
+    "license": "publicdomain/zero/1.0/",
+    "width": 960
+  },
+  "jimny": {
+    "author": "RL GNZLZ",
+    "source": "2020_Suzuki_Jimny_GLX.jpg",
+    "license": "licenses/by-sa/2.0/",
+    "width": 960
+  },
+  "fronx": {
+    "author": "Jason Lawrence from New York",
+    "source": "Suzuki_Fronx_(front).jpg",
+    "license": "licenses/by/2.0/",
+    "width": 960
+  },
+  "gti": {
+    "author": "Vauxford",
+    "source": "2017_Volkswagen_Golf_GTi_TSi_2.0_Front.jpg",
+    "license": "licenses/by-sa/4.0/",
+    "width": 960
+  },
+  "i20": {
+    "author": "Vauxford",
+    "source": "2018_Hyundai_i20_SE_MPi_1.2_Front.jpg",
+    "license": "licenses/by-sa/4.0/",
+    "width": 960
+  },
+  "rav4": {
+    "author": "Vauxford",
+    "source": "2019_Toyota_RAV4_Excel_HEV_CVT_2.5_Front.jpg",
+    "license": "licenses/by-sa/4.0/",
+    "width": 960
+  },
+  "dmax": {
+    "author": "Captainmorlypogi1959",
+    "source": "Isuzu_D-Max_4x4_LSE.jpg",
+    "license": "licenses/by-sa/4.0/",
+    "width": 960
+  },
+  "vitara": {
+    "author": "Vauxford",
+    "source": "2019_Suzuki_Vitara_facelift_Front.jpg",
+    "license": "licenses/by-sa/4.0/",
+    "width": 960
+  },
+  "sportage": {
+    "author": "Vauxford",
+    "source": "2022_Kia_Sportage_GT-Line_ISG_HEV_Automatic_1.6_Front.jpg",
+    "license": "licenses/by-sa/4.0/",
+    "width": 960
+  }
+}

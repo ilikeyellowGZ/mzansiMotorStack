@@ -14,7 +14,7 @@
 }
 
 @media (min-width: 761px) {
-  .myday-row { grid-template-columns: 24px minmax(0, 1fr) 52px 29px 40px; }
+  .myday-row { grid-template-columns: 24px minmax(0, 1fr) 52px 72px; }
   .data-panel :is(.table-vehicle b, .lead-person b, .lead-car-name) { font-size: var(--type-14); }
   .data-panel .table-status { justify-self: start; padding: 4px 8px; border-radius: var(--brand-pill-radius); }
 }
@@ -176,7 +176,13 @@
   .table-vehicle { grid-column: 1 / -1; gap: 12px; }
   .table-vehicle b, .lead-person b { font-size: var(--type-16); letter-spacing: -.02em; }
   .table-vehicle small, .lead-car-name, .table-muted { color: var(--ink-soft); }
-  .table-vehicle .stock-vehicle { width: 60px; height: 44px; }
+  .table-vehicle { padding: 0; }
+  .table-vehicle .stock-vehicle { width: 38%; }
+  .table-vehicle small { font-size: var(--type-12); }
+  .stock-row > svg { display: none; }
+  .lead-car-name .stock-vehicle { width: 56px; }
+  .lead-table-row .lead-car-name { gap: 8px; padding: 0; }
+  .vehicle-info > div { flex-wrap: wrap; }
   .data-panel .table-status, .data-panel .task-status {
     justify-self: start;
     padding: 5px 9px;
@@ -209,7 +215,8 @@
   .myday-stats small { display: none; }
   .myday-stats b { font-size: var(--type-24); }
   .myday-row { grid-template-columns: 44px 1fr auto; gap: 8px; padding-block: 16px; margin-left: -8px; }
-  .myday-row .task-avatar { display: none; }
+  .myday-row .task-car { grid-column: 3; grid-row: 1; align-self: start; }
+  .myday-row .myday-time { grid-column: 3; grid-row: 1; align-self: end; justify-self: center; margin-top: 50px; }
   .myday-time { font-size: var(--type-14); color: var(--pine); }
   .task-check { width: 44px; height: 44px; border: 10px solid transparent; border-radius: 18px; background-clip: padding-box; }
   .task-check:not(.checked) { box-shadow: inset 0 0 0 1px var(--ink-soft); }

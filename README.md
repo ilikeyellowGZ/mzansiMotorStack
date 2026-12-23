@@ -11,7 +11,7 @@ npm install
 npm run dev:demo
 ```
 
-The demo runs without a Supabase project. Its onboarding progress is stored only in the current browser session, and its dealership dashboard uses fictional records. It cannot create real accounts or launch paid services.
+The demo runs without a Supabase project. Its onboarding progress is stored only in the current browser session, and its dealership dashboard pairs real vehicle photos with illustrative prices, mileage, availability and fictional customer records. Select a car to see the full photo and its Wikimedia Commons credit and licence. Photos may show a different model year or trim. It cannot create real accounts or launch paid services.
 
 The Supabase project is linked and the existing database migrations are applied. Clerk authentication is implemented in the repository, but the new identity migration and Edge Functions still need to be applied/deployed after Clerk, Supabase third-party auth, Resend and Netlify are configured. Production onboarding also remains gated until legal notices and pricing configuration are approved. Follow the [Clerk authentication setup guide](docs/CLERK-AUTH-SETUP.md) before enabling live signup.
 

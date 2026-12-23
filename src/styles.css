@@ -1839,27 +1839,72 @@ select:focus-visible {
   gap: 9px;
   border-top: 1px solid #f0f1ec;
 }
+.vehicle-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: zoom-in;
+}
+.vehicle-preview:focus-visible { outline: 2px solid var(--pine); outline-offset: 3px; }
+.vehicle-preview:hover b, .lead-car-name:hover { text-decoration: underline; }
+.vehicle-preview.stock-row {
+  width: 100%;
+  padding-block: 10px;
+  border-top: 1px solid var(--color-border);
+}
 .stock-vehicle {
-  width: 61px;
-  height: 39px;
-  display: grid;
-  place-items: center;
+  display: block;
+  width: 106px;
+  height: auto;
+  aspect-ratio: auto 1.6;
   flex: none;
-  overflow: hidden;
+  object-fit: cover;
   border-radius: 8px;
+  background: var(--mint);
 }
-.stock-sand {
-  background: #f3eee3;
-  color: var(--color-warning-text);
+.table-vehicle { padding-block: 12px; }
+.table-vehicle .stock-vehicle { width: clamp(106px, 11vw, 168px); }
+.table-vehicle b { font-weight: 650; }
+.vehicle-records .table-vehicle small, .data-panel .table-muted { color: var(--ink-soft); }
+:is(.lead-car-name, .task-car) .stock-vehicle { width: 72px; }
+.lead-car-name { padding-block: 8px; }
+.vehicle-dialog {
+  width: min(620px, calc(100% - 28px));
+  max-height: 92dvh;
+  margin: auto;
+  padding: 0;
+  background: var(--surface);
+  color: var(--ink);
+  border: 0;
+  border-radius: var(--brand-panel-radius);
+  box-shadow: var(--shadow-card);
 }
-.stock-green {
-  background: #e8efe6;
-  color: var(--color-success-text);
+.vehicle-dialog::backdrop { background: rgb(14 30 24 / 68%); }
+.vehicle-dialog form, .vehicle-info > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
 }
-.stock-blue {
-  background: #e7eeee;
+.vehicle-dialog form, .vehicle-info { padding: 16px 20px; }
+.vehicle-dialog h2 { margin: 4px 0 0; font-size: var(--type-24); }
+.vehicle-dialog > img { display: block; width: 100%; max-height: 50dvh; object-fit: contain; background: var(--paper); }
+.vehicle-info strong { white-space: nowrap; font-size: var(--type-20); }
+.vehicle-info p { margin: 6px 0 0; font-size: var(--type-14); color: var(--ink-soft); }
+.vehicle-info footer {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: var(--type-12);
+  line-height: 1.6;
   color: var(--ink-soft);
 }
+.vehicle-info a { text-decoration: underline; }
 .stock-model {
   min-width: 0;
   flex: 1;
@@ -2068,7 +2113,7 @@ select:focus-visible {
 .data-table-head,
 .data-table-row {
   display: grid;
-  grid-template-columns: 2.3fr 1.05fr 0.72fr 1fr 25px;
+  grid-template-columns: 2.8fr 1fr 0.7fr 0.85fr;
   align-items: center;
   gap: 12px;
   padding-inline: 17px;
@@ -2098,7 +2143,6 @@ select:focus-visible {
   display: grid;
   gap: 4px;
 }
-.table-vehicle b,
 .lead-person b {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2143,7 +2187,7 @@ select:focus-visible {
 }
 .lead-table-head,
 .lead-table-row {
-  grid-template-columns: 1.45fr 1.1fr 0.85fr 0.82fr 25px;
+  grid-template-columns: 1.3fr 1.5fr 0.8fr 0.82fr;
 }
 .lead-person {
   display: flex;
@@ -2703,10 +2747,7 @@ select:focus-visible {
   .stock-row {
     gap: 7px;
   }
-  .stock-vehicle {
-    width: 49px;
-    height: 34px;
-  }
+  .stock-row .stock-vehicle { width: 72px; }
   .stock-model b,
   .stock-row > strong {
     font-size: 10px;
@@ -3610,6 +3651,37 @@ select:focus-visible {
 .attention-clock,
 .attention-bottom > a { font-size: var(--type-12); }
 .dashboard-stock-panel { margin-top: var(--space-4); }
+@media (min-width: 761px) {
+  .stock-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin: 16px 0;
+  }
+  .stock-list .stock-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 0;
+    border: 0;
+    gap: 12px 8px;
+  }
+  .stock-list .stock-vehicle { grid-column: 1 / -1; width: 100%; aspect-ratio: 1.72; }
+  .stock-list .stock-model :is(b, span) { white-space: normal; }
+  .stock-list .stock-row > svg {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 32px;
+    height: 32px;
+    padding: 8px;
+    background: var(--surface);
+    border-radius: 50%;
+  }
+}
+@media (min-width: 761px) and (max-width: 1020px) {
+  .stock-list .stock-row { grid-template-columns: 1fr; align-content: start; gap: 8px; }
+}
 .stock-row { min-height: 68px; border-color: var(--color-border); }
 .stock-model b { font-size: var(--type-14); }
 .stock-model span { color: var(--color-text-muted); font-size: var(--type-12); }
@@ -3658,11 +3730,6 @@ select:focus-visible {
 .gallery-field select { width: 100%; min-height: 42px; padding: 0 12px; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--surface); color: var(--color-text-primary); font-size: var(--type-14); }
 .gallery-field input:focus-visible,
 .gallery-field select:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.gallery-vehicle { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
-.gallery-vehicle > div:nth-child(2) { display: grid; gap: 4px; min-width: 0; flex: 1; }
-.gallery-vehicle > div:nth-child(2) b { font-size: var(--type-14); }
-.gallery-vehicle > div:nth-child(2) span { color: var(--color-text-muted); font-size: var(--type-12); }
-.gallery-vehicle > strong { flex: none; font-size: var(--type-14); font-variant-numeric: tabular-nums; }
 .gallery-wide { grid-column: 1 / -1; }
 .gallery-feedback { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-success-surface); color: var(--color-success-text); }
 .gallery-feedback > span { display: grid; gap: 3px; }
@@ -4155,7 +4222,7 @@ select:focus-visible {
 .app-topbar { gap: 16px; }
 .topbar-actions { min-width: 0; }
 .data-panel { min-width: 0; overflow-x: auto; }
-.vehicle-price, .metric-value, .gallery-vehicle strong, .gallery-metrics b { font-variant-numeric: tabular-nums; }
+.vehicle-price, .metric-value, .gallery-metrics b { font-variant-numeric: tabular-nums; }
 
 @media (max-width: 1150px) {
   .workspace-header .company-switcher { display: none; }
