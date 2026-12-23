@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import "./vehicle-carousel.css";
 
 const ads = [
+  { id: "dealer-tips-02", title: "Dealer tips", duration: "0:34" },
+  { id: "suzuki-fronx", title: "Suzuki Fronx", duration: "0:42" },
   { id: "polo-life", title: "VW Polo Life", duration: "0:27" },
   { id: "audi-s3", title: "Audi S3", duration: "0:25" },
   { id: "quest-subtitled", title: "Toyota Corolla Quest", duration: "0:34" },
@@ -46,10 +48,10 @@ export function AdCarousel() {
   return (
     <section id="car-ads" className="marketing-wrap vehicle-carousel" aria-labelledby="vehicle-title" aria-roledescription="carousel">
       <div className="marketing-section-heading">
-        <h2 id="vehicle-title">Watch our car ads.</h2>
+        <h2 id="vehicle-title">Car ads and dealer tips.</h2>
         <div className="vehicle-arrows">
-          <button type="button" aria-label="Previous ad" onClick={() => move(-1)}><ArrowLeft /></button>
-          <button type="button" aria-label="Next ad" onClick={() => move(1)}><ArrowRight /></button>
+          <button type="button" aria-label="Previous video" onClick={() => move(-1)}><ArrowLeft /></button>
+          <button type="button" aria-label="Next video" onClick={() => move(1)}><ArrowRight /></button>
         </div>
       </div>
       <div className="vehicle-track" ref={trackRef}>
@@ -66,7 +68,7 @@ export function AdCarousel() {
                 autoPlay
               />
             ) : (
-              <button type="button" aria-label={`Play ${title} ad, ${duration}`} onClick={() => setActiveId(id)}>
+              <button type="button" aria-label={`Play ${title}, ${duration}`} onClick={() => setActiveId(id)}>
                 <img src={`/marketing/vehicle-videos/${id}.jpg`} loading="lazy" alt="" />
                 <span className="vehicle-play"><Play size={22} fill="currentColor" /></span>
                 <span className="vehicle-caption"><strong>{title}</strong><span>{duration}</span></span>
