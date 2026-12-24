@@ -306,7 +306,7 @@ export function TeamAccess({ members, invitations, email, setEmail, busy, canInv
   const [role, setRole] = useState<TeamRole>("salesperson");
   const home = preview ? "/demo" : "/app";
   return <main className="clerk-auth-page team-page">
-    <Brand to={home} />
+    <Brand to={preview ? "/" : "/app"} />
     <p className="auth-kicker">TEAM ACCESS</p><h1>Manage dealership access</h1>
     <p>{preview ? "Preview workspace · Sample team only. No email is sent and no real access changes." : "Only an active owner can issue invitations or suspend a team membership. Invitation links expire after seven days."}</p>
     {error && <p className="inline-notice wizard-error" role="alert">{error}</p>}

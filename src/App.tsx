@@ -13,6 +13,7 @@ import {
 } from "react-router-dom";
 const OnboardingWizard = lazy(() => import("./onboarding/OnboardingWizard").then(module => ({ default: module.OnboardingWizard })));
 const ImportPage = lazy(() => import("./imports/ImportPage").then(module => ({ default: module.ImportPage })));
+const ActivityChart = lazy(() => import("./demo/ActivityChart"));
 import { appMode, supabase } from "./lib/config";
 import { formatMoney, marketingPlans, performancePartnership, type MarketingPlanCode } from "./lib/onboarding";
 import { AcceptInvitePage, AccountPage, AuthEntryPage, type AuthMode, ClerkLogoutButton, ClerkProtected, InviteStaffPage } from "./auth/ClerkAuth";
@@ -22,6 +23,7 @@ import { AdCarousel } from "./marketing/AdCarousel";
 import { MarketingContent } from "./marketing/MarketingContent";
 import { askingPrice, mileage, stockCount, stockDate, stockStatuses, vehicleById, vehicles } from "./demo/inventory";
 import { initials, leads, tasks } from "./demo/activity";
+import { previewWeek } from "./demo/weeklyActivity";
 import { StockRow, VehiclePreview } from "./demo/VehiclePreview";
 import { isDemoWorkspace } from "./demo/routes";
 import { EnquiryDrawer, SampleTeam, useDemoSession, type DemoSession } from "./demo/Workspace";
@@ -738,7 +740,7 @@ function AppShell({ demo, identityKey = "" }: { demo?: DemoSession; identityKey?
       <div className="workspace-header">
       <aside id="workspace-navigation" className={`app-sidebar ${menuOpen ? "sidebar-open" : ""}`}>
       <div className="sidebar-head">
-          <Brand className="brand-light" to={isPreview ? "/demo" : "/"} />
+          <Brand className="brand-light" />
           <button
             ref={closeMenu}
             className="sidebar-close icon-button"
@@ -823,7 +825,7 @@ function AppShell({ demo, identityKey = "" }: { demo?: DemoSession; identityKey?
           >
             <Crm.Menu size={22} />
           </button>
-          <Brand className="mobile-workspace-brand" to={isPreview ? "/demo" : "/"} />
+          <Brand className="mobile-workspace-brand" />
           <div className="breadcrumbs">
             <span>Workspace</span>
             <span>/</span>
@@ -993,20 +995,36 @@ function Overview({ demo }: { demo: DemoSession }) {
             <span className="performance-period">Last 7 days</span>
           </div>
           <div className="activity-content">
-            <div className="activity-chart" role="img" aria-label="Sample daily activity from Monday to Sunday, with Thursday highest and Sunday lowest">
-              <div className="chart-y-labels" aria-hidden="true"><span>12</span><span>8</span><span>4</span><span>0</span></div>
-              <div className="chart-bars" aria-hidden="true">
-                <div className="chart-gridline" /><div className="chart-gridline" /><div className="chart-gridline" /><div className="chart-gridline" />
-                <ChartBar day="MON" height="52%" /><ChartBar day="TUE" height="77%" /><ChartBar day="WED" height="45%" />
-                <ChartBar day="THU" height="91%" active /><ChartBar day="FRI" height="64%" /><ChartBar day="SAT" height="27%" /><ChartBar day="SUN" height="12%" />
-              </div>
-            </div>
+            <Suspense fallback={<div className="activity-chart" aria-busy="true" />}>
+              <ActivityChart />
+            </Suspense>
             <div className="activity-summary">
-              <div><span>New enquiries</span><b>18</b><small><Crm.NorthEast size={16} /> Across the week</small></div>
-              <div><span>Follow-ups done</span><b>32</b><small><Crm.Check size={16} /> Across the week</small></div>
+              <div><span>New enquiries</span><b>{previewWeek.enquiries ?? "Unavailable"}</b><small><Crm.NorthEast size={16} /> Across the week</small></div>
+              <div><span>Follow-ups done</span><b>{previewWeek.followUps ?? "Unavailable"}</b><small><Crm.Check size={16} /> Across the week</small></div>
             </div>
           </div>
-          <p className="chart-summary">Sample activity totals for the preview week. Bars show daily workspace activity.</p>
+          <details className="chart-summary">
+            <summary>
+              <span id="activity-summary">{previewWeek.peak
+                ? `${previewWeek.peak.day} led the sample week with ${previewWeek.peak.total} activities.`
+                : "Sample enquiries and follow-ups by day."}</span>
+              <span className="chart-toggle"><span>View data</span><span>Hide data</span></span>
+            </summary>
+            <table>
+              <caption>Sample activity for the preview week</caption>
+              <thead><tr><th scope="col">Day</th><th scope="col">Enquiries</th><th scope="col">Follow-ups</th><th scope="col">Total</th></tr></thead>
+              <tbody>
+                {previewWeek.days.map(row => (
+                  <tr key={row.day}>
+                    <th scope="row">{row.day}</th>
+                    <td>{row.enquiries ?? "Missing"}</td>
+                    <td>{row.followUps ?? "Missing"}</td>
+                    <td>{row.total ?? "Missing"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
         </section>
         <section className="panel attention-panel" aria-labelledby="attention-heading">
           <div className="panel-header">
@@ -1147,25 +1165,6 @@ function TaskRow({
       <time>{time}</time>
       <Crm.NorthEast size={16} className="task-open" />
     </button>
-  );
-}
-function ChartBar({
-  day,
-  height,
-  active = false,
-}: {
-  day: string;
-  height: string;
-  active?: boolean;
-}) {
-  return (
-    <div className="chart-col">
-      <div
-        className={`chart-bar ${active ? "chart-active" : ""}`}
-        style={{ height }}
-      />{" "}
-      <span>{day}</span>
-    </div>
   );
 }
 function CompletionToggle({ task, done, onToggle }: { task: string; done: boolean; onToggle: () => void }) {

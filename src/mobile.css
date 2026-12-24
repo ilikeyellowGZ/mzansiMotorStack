@@ -149,8 +149,6 @@
   .task-row, .stock-row { padding-block: 12px; }
   .attention-bottom, .stock-foot { flex-wrap: wrap; }
   .attention-bottom a { display: inline-flex; align-items: center; }
-  .chart-bar.chart-active { background: var(--pine); }
-  .chart-bar { background: color-mix(in srgb, var(--pine) 18%, var(--mint)); }
 
   /* Keep all filters and record fields visible without horizontal panning. */
   .table-toolbar { padding: 0 0 12px; border: none; }
