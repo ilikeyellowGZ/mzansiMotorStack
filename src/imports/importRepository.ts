@@ -6,6 +6,7 @@ export interface ImportContext {
   organizationId: string;
   organizationName: string;
   canImport: boolean;
+  activationPending?: boolean;
 }
 
 export interface ImportHistoryItem {
@@ -24,8 +25,9 @@ export async function loadImportContext(): Promise<ImportContext | null> {
   const client = getProductionClient();
   const { data: organization, error: organizationError } = await client
     .from("organizations")
-    .select("id, name")
+    .select("id, name, onboarding_status")
     .order("created_at", { ascending: true })
+    .order("id")
     .limit(1)
     .maybeSingle();
   if (organizationError) throw organizationError;
@@ -43,7 +45,8 @@ export async function loadImportContext(): Promise<ImportContext | null> {
   return {
     organizationId: organization.id,
     organizationName: organization.name,
-    canImport: membership?.status === "active" && (membership.role === "owner" || membership.role === "manager"),
+    activationPending: organization.onboarding_status !== "active",
+    canImport: organization.onboarding_status === "active" && membership?.status === "active" && (membership.role === "owner" || membership.role === "manager"),
   };
 }
 

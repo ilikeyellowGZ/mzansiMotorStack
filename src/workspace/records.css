@@ -1,0 +1,19 @@
+.records { display: grid; gap: var(--space-4); padding: var(--space-6); font-size: var(--type-14); overflow-wrap: anywhere; }
+.records article, .record-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
+.records article { border-top: 1px solid var(--color-border); padding-top: var(--space-4); justify-content: space-between; }
+.records article > div:first-child { flex: 1 1 18rem; min-width: 0; }
+.records h3, .records p { margin: var(--space-1) 0; line-height: 1.5; }
+.records p { color: var(--color-text-muted); }
+.records [role=alert] { color: var(--color-warning-text); font-weight: 600; }
+.records small { color: var(--color-success-text); font-weight: 700; }
+.records form { padding: var(--space-4); background: var(--color-info-surface); border-radius: var(--radius-control); }
+.records fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); align-items: center; gap: var(--space-4); min-width: 0; margin: var(--space-4) 0; border: 0; padding: 0; }
+.records select { max-width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); color: inherit; font: inherit; padding: var(--space-3); }
+.records button:disabled, .records select:disabled { cursor: default; opacity: .6; }
+.records .record-actions, .records label, .records input, .records textarea { min-width: 0; max-width: 100%; }
+.records a { text-decoration: underline; }
+@media (max-width: 600px) {
+  .records { padding: var(--space-4); }
+  .records article { align-items: stretch; flex-direction: column; }
+  .records article > div:first-child { flex-basis: auto; }
+}

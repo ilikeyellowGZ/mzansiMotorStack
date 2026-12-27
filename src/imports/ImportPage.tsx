@@ -169,6 +169,7 @@ export function ImportPage({ sample = false }: { sample?: boolean }) {
 
   if (loading) return <section className="panel import-state" role="status">Checking import access…</section>;
   if (!context) return <section className="panel import-state"><h2>Import unavailable</h2><p>{error || "Create or join a dealership before importing records."}</p></section>;
+  if (context.activationPending) return <section className="panel import-state"><h2>Workspace inactive</h2><p>Imports are available when this dealership is active.</p></section>;
   if (!context.canImport) return <section className="panel import-state"><h2>Manager access required</h2><p>Ask a dealership owner or manager to import records for {context.organizationName}.</p></section>;
 
   const fields = importFields[type];

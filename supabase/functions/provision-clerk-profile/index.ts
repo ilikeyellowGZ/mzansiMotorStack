@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createSupabaseServerClient, corsHeaders, verifiedClerkUser } from "../_shared/clerk.ts";
+import { ClerkConfigurationError, ClerkSessionError, createSupabaseServerClient, corsHeaders, verifiedClerkUser } from "../_shared/clerk.ts";
 
 Deno.serve(async (req) => {
   const headers = corsHeaders(req.headers.get("Origin"));
@@ -10,7 +10,7 @@ Deno.serve(async (req) => {
     const identity = await verifiedClerkUser(req);
     const url = Deno.env.get("SUPABASE_URL");
     const secret = Deno.env.get("MOTORSTACK_SUPABASE_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!url || !secret) throw new Error("Supabase server credentials are not configured");
+    if (!url || !secret) return Response.json({ error: "Profile setup is not configured." }, { status: 503, headers });
     const admin = createSupabaseServerClient(url, secret);
 
     const { data: existing, error: lookupError } = await admin.from("profiles")
@@ -43,7 +43,8 @@ Deno.serve(async (req) => {
     }
     return Response.json({ profileId: inserted.id, provisioned: true }, { headers });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Identity provisioning failed";
-    return Response.json({ error: message }, { status: 401, headers });
+    if (error instanceof ClerkSessionError) return Response.json({ error: error.message }, { status: 401, headers });
+    if (error instanceof ClerkConfigurationError) return Response.json({ error: error.message }, { status: 503, headers });
+    return Response.json({ error: "Identity provisioning failed." }, { status: 500, headers });
   }
 });

@@ -11,6 +11,8 @@ import {
   type OnboardingAnswers,
 } from "./onboarding";
 
+import { saveOwnedRow } from "./saveOwnedRow";
+
 const DEMO_DRAFT_KEY = "mzansimotorstack.onboarding.demo.v1";
 const TERMS_VERSION = serviceTermsVersion || "2026-11-preview-1";
 const PRIVACY_VERSION = privacyNoticeVersion || "2026-11-preview-1";
@@ -71,16 +73,13 @@ export async function saveOnboardingDraft(
   const { data: profile, error: profileError } = await client.from("profiles").select("id").maybeSingle();
   if (profileError) throw profileError;
   if (!profile) throw new Error("Sign in to save and resume onboarding.");
-  const { error } = await client.from("onboarding_drafts").upsert(
-    {
-      user_id: profile.id,
-      current_step: draft.currentStep,
-      answers: toJson(draft.answers),
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "user_id" },
+  const fields = { current_step: draft.currentStep, answers: toJson(draft.answers) };
+  await saveOwnedRow(
+    () => client.from("onboarding_drafts")
+      .update({ ...fields, updated_at: new Date().toISOString() })
+      .eq("user_id", profile.id).select("user_id").maybeSingle(),
+    () => client.from("onboarding_drafts").insert({ user_id: profile.id, ...fields }),
   );
-  if (error) throw error;
 }
 
 export async function acceptTerms(): Promise<void> {

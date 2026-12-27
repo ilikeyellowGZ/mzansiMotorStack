@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { appMode, supabase } from "../lib/config";
+import { saveOwnedRow } from "../lib/saveOwnedRow";
 import type { ChatReply } from "./assistantApi";
 
 // The generated Database type reflects the currently deployed schema. Remove
@@ -24,8 +25,16 @@ function readSession(identity: string): AssistantThread | null {
 }
 
 export async function loadThread(identity: string): Promise<AssistantThread | null> {
+  try {
+    return await loadSavedThread(identity);
+  } catch {
+    return readSession(identity);
+  }
+}
+
+async function loadSavedThread(identity: string): Promise<AssistantThread | null> {
   if (identity === "anonymous" || appMode !== "production" || !supabase) return readSession(identity);
-  const { data: profile } = await supabase.from("profiles").select("id").maybeSingle();
+  const { data: profile } = await supabase.from("profiles").select("id").eq("clerk_user_id", identity).maybeSingle();
   if (!profile) return readSession(identity);
   const db = supabase as unknown as SupabaseClient;
   const { data, error } = await db.from("assistant_conversations")
@@ -39,12 +48,14 @@ export async function loadThread(identity: string): Promise<AssistantThread | nu
 export async function saveThread(identity: string, thread: AssistantThread) {
   sessionStorage.setItem(prefix + identity, JSON.stringify({ ...thread, messages: thread.messages.slice(-40), savedAt: Date.now() }));
   if (identity === "anonymous" || appMode !== "production" || !supabase) return;
-  const { data: profile } = await supabase.from("profiles").select("id").maybeSingle();
+  const { data: profile } = await supabase.from("profiles").select("id").eq("clerk_user_id", identity).maybeSingle();
   if (!profile) return;
   const db = supabase as unknown as SupabaseClient;
-  const { error } = await db.from("assistant_conversations").upsert({
-    user_id: profile.id, thread_id: thread.threadId, messages: thread.messages.slice(-40), draft: thread.draft.slice(0, 800),
-    updated_at: new Date().toISOString(), expires_at: new Date(Date.now() + 30 * 86400_000).toISOString(),
-  }, { onConflict: "user_id,thread_id" });
-  if (error) throw error;
+  // The database trigger maintains updated_at and expires_at.
+  const fields = { messages: thread.messages.slice(-40), draft: thread.draft.slice(0, 800) };
+  await saveOwnedRow(
+    () => db.from("assistant_conversations").update(fields)
+      .eq("user_id", profile.id).eq("thread_id", thread.threadId).select("thread_id").maybeSingle(),
+    () => db.from("assistant_conversations").insert({ user_id: profile.id, thread_id: thread.threadId, ...fields }),
+  );
 }

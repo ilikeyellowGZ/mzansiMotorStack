@@ -7,14 +7,15 @@ export type SetupFeeCard = { code: PlanCode; name: string; onlineMinor: number }
 export type ChatReply = { text: string; sources: SourceLink[]; plan: PlanCard | null; setupFees: SetupFeeCard[] | null; handoff: boolean };
 export type WireMessage = { role: "user" | "assistant"; text: string };
 
-async function callAssistant(body: unknown, signal?: AbortSignal) {
+async function callAssistant(body: { action: string; [key: string]: unknown }, signal?: AbortSignal) {
   if (!hasSupabaseConfig) throw new Error("AI chat is offline until the Supabase connection is configured. Pricing and setup links are still available.");
   const token = await getClerkAccessToken();
+  if (body.action === "save_setup_choices" && !token) throw new Error("Sign in to save your dealership choices.");
   const deadline = AbortSignal.timeout(20_000);
   const requestSignal = signal ? AbortSignal.any([signal, deadline]) : deadline;
   let response: Response;
   try {
-    response = await fetch(`${supabaseUrl}/functions/v1/motorstack-assistant`, {
+    response = await fetch(`${supabaseUrl.replace(/\/+$/, "")}/functions/v1/motorstack-assistant`, {
       method: "POST", signal: requestSignal,
       headers: {
         "Content-Type": "application/json",
@@ -46,7 +47,7 @@ export async function askAssistant(messages: WireMessage[], path: string, signal
   };
 }
 
-export type Enquiry = { requestId: string; kind: "demo" | "person" | "assisted_setup" | "other"; name: string; email: string; dealership: string; summary: string };
+export type Enquiry = { requestId: string; kind: "demo" | "person" | "assisted_setup" | "other"; name: string; email: string; phone?: string; dealership: string; summary: string };
 export async function submitEnquiry(enquiry: Enquiry, signal?: AbortSignal) {
   const result = await callAssistant({ action: "enquiry", ...enquiry }, signal);
   if (result.status !== "received" || result.requestId !== enquiry.requestId) throw new Error("The request was not confirmed. Please retry.");
@@ -55,7 +56,6 @@ export async function submitEnquiry(enquiry: Enquiry, signal?: AbortSignal) {
 
 export type SetupChoices = { websiteUrl: string; noWebsite: boolean; facebook: string; instagram: string; setupMethod: "self_service" | "online" | "in_person"; websiteService: boolean };
 export async function saveAssistantSetupChoices(choices: SetupChoices) {
-  if (!await getClerkAccessToken()) throw new Error("Sign in to save your dealership choices.");
   const result = await callAssistant({ action: "save_setup_choices", choices });
   if (result.saved !== true || !Number.isInteger(result.currentStep)) throw new Error("The server did not confirm your saved choices.");
   return result as { saved: true; currentStep: number };

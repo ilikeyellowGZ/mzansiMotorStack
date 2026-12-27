@@ -225,7 +225,7 @@ export function normaliseWebsiteUrl(value: string): string | null {
     const url = new URL(
       /^https?:\/\//i.test(candidate) ? candidate : `https://${candidate}`,
     );
-    if (!url.hostname.includes(".")) return null;
+    if (!url.hostname.includes(".") || url.username || url.password) return null;
     return url.toString().replace(/\/$/, "");
   } catch {
     return null;

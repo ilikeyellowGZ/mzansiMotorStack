@@ -11,10 +11,12 @@ import {
   useNavigationType,
   type LinkProps,
 } from "react-router-dom";
+import { submitEnquiry } from "./assistant/assistantApi";
+const WorkspaceRecords = lazy(() => import("./workspace/WorkspaceRecords"));
 const OnboardingWizard = lazy(() => import("./onboarding/OnboardingWizard").then(module => ({ default: module.OnboardingWizard })));
 const ImportPage = lazy(() => import("./imports/ImportPage").then(module => ({ default: module.ImportPage })));
 const ActivityChart = lazy(() => import("./demo/ActivityChart"));
-import { appMode, hasApprovedLegalNotices, isPreviewMode, supabase } from "./lib/config";
+import { appMode, hasApprovedLegalNotices, hasSupabaseConfig, isPreviewMode, supabase } from "./lib/config";
 import { formatMoney, marketingPlans, performancePartnership, type MarketingPlanCode } from "./lib/onboarding";
 import { AcceptInvitePage, AccountPage, AuthEntryPage, type AuthMode, ClerkLogoutButton, ClerkProtected, InviteStaffPage } from "./auth/ClerkAuth";
 import { startPaystackCheckout } from "./lib/onboardingRepository";
@@ -220,7 +222,40 @@ function Pricing() {
 }
 
 function ContactPage() {
-  const [notice, setNotice] = useState(false);
+  const live = hasSupabaseConfig && hasApprovedLegalNotices;
+  const [notice, setNotice] = useState("");
+  const [sending, setSending] = useState(false);
+  const [failure, setFailure] = useState(false);
+  const requestId = useRef<string | null>(null);
+  async function send(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (sending) return;
+    if (!live) {
+      setNotice("All required fields are complete. No message was sent or saved.");
+      return;
+    }
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const field = (key: string) => String(data.get(key) ?? "").trim();
+    setSending(true);
+    setNotice("");
+    setFailure(false);
+    try {
+      requestId.current ??= crypto.randomUUID();
+      await submitEnquiry({
+        requestId: requestId.current, kind: "other", name: field("name"), email: field("email"),
+        phone: field("phone"), dealership: field("company"), summary: field("message"),
+      });
+      form.reset();
+      requestId.current = null;
+      setNotice("Enquiry received. Your details have been saved for review.");
+    } catch {
+      setFailure(true);
+      setNotice("We couldn't confirm your enquiry. Check the details and try again later.");
+    } finally {
+      setSending(false);
+    }
+  }
   return (
     <div className="public-site">
       <PublicHeader />
@@ -233,24 +268,25 @@ function ContactPage() {
               dealership’s workspace?
             </p>
             <div className="contact-side-note" id="contact-preview">
-              <ShieldCheck size={18} aria-hidden="true" /> This preview checks your details without sending or saving them.
+              <ShieldCheck size={18} aria-hidden="true" /> {live
+                ? <span>We store this enquiry for review for up to 90 days. See our <Link to="/privacy">privacy notice</Link>. Please leave out sensitive information.</span>
+                : "This preview checks your details without sending or saving them."}
             </div>
           </div>
           <form
             className="contact-form"
             aria-label="Contact form"
             aria-describedby="contact-preview"
-            onChange={() => setNotice(false)}
-            onSubmit={(event) => {
-              event.preventDefault();
-              setNotice(true);
-            }}
+            onChange={() => { requestId.current = null; setNotice(""); }}
+            onSubmit={send}
+            aria-busy={sending}
           >
             <label className="field">
               <span>Your name</span>
               <input
                 required
                 name="name"
+                disabled={sending} minLength={2} maxLength={120}
                 autoComplete="name"
                 placeholder="Name and surname"
               />
@@ -260,6 +296,7 @@ function ContactPage() {
               <input
                 required
                 name="email"
+                disabled={sending} minLength={3} maxLength={254}
                 type="email"
                 autoComplete="email"
                 placeholder="you@yourdealership.co.za"
@@ -269,6 +306,7 @@ function ContactPage() {
               <span>Phone number (optional)</span>
               <input
                 name="phone"
+                disabled={sending} minLength={0} maxLength={40}
                 type="tel"
                 autoComplete="tel"
                 placeholder="e.g. 082 123 4567"
@@ -281,6 +319,7 @@ function ContactPage() {
               <input
                 required
                 name="company"
+                disabled={sending} minLength={2} maxLength={120}
                 autoComplete="organization"
                 placeholder="Your company name"
               />
@@ -290,17 +329,14 @@ function ContactPage() {
               <textarea
                 required
                 name="message"
+                disabled={sending} minLength={5} maxLength={2000}
                 rows={3}
                 placeholder="A little about your team and how you work…"
               />
             </label>
-            {notice && (
-              <p className="inline-notice" role="status">
-                All required fields are complete. No message was sent or saved.
-              </p>
-            )}
-            <Button className="form-submit" type="submit">
-              Preview contact form <ArrowRight size={16} />
+            {notice && <p className="inline-notice" role={failure ? "alert" : "status"}>{notice}</p>}
+            <Button className="form-submit" type="submit" disabled={sending}>
+              {sending ? "Submitting…" : live ? "Submit enquiry" : "Preview contact form"} <ArrowRight size={16} />
             </Button>
           </form>
         </div>
@@ -433,9 +469,9 @@ function PrivacyNotice() {
             </span>
             <h2>Public demo</h2>
             <p>
-              The sample workspace uses fictional dealership records. The
-              contact form validates in your browser but does not send its
-              message. Demo onboarding keeps progress in the browser session.
+              The sample workspace uses fictional records. Demo onboarding keeps progress in the browser session.
+              A preview contact form only checks your entries. The live form stores your name, work email,
+              optional phone, dealership and message for operator review with a 90-day expiry. It does not subscribe you to marketing.
             </p>
           </article>
           <article>
@@ -610,19 +646,20 @@ function AppShell({ demo, identityKey = "" }: { demo?: DemoSession; identityKey?
   const [toast, setToast] = useState("");
   const [accountMenu, setAccountMenu] = useState(false);
   const [search, setSearch] = useState("");
-  const [liveWorkspace, setLiveWorkspace] = useState<Workspace | null>(null);
+  const [liveWorkspace, setLiveWorkspace] = useState<(Workspace & { id: string; active: boolean }) | null>(null);
   const [requestSummary, setRequestSummary] = useState<OnboardingRequestSummary | null>(null);
   const [serviceRequests, setServiceRequests] = useState<{ service_code: string; status: string }[]>([]);
   const [appointmentStatus, setAppointmentStatus] = useState<string | null>(null);
   const [profileName, setProfileName] = useState("");
-  const [liveLoading, setLiveLoading] = useState(false);
+  const [liveLoading, setLiveLoading] = useState(!demo);
+  const [workspaceError, setWorkspaceError] = useState(false);
   const location = useLocation();
   const isPreview = Boolean(demo);
   const normalizedPath = location.pathname.toLowerCase().replace(/^\/demo\b/, "/app").replace(/\/+$/, "");
   const activeWorkspace = isPreview ? { name: "Mzansi Motors", branch: "Johannesburg, Gauteng", email: "" } : liveWorkspace;
   const teamPath = isPreview ? "/demo/team" : "/app/team";
   const destinations = navItems.map(item => ({ ...item, to: isPreview ? item.to.replace("/app", "/demo") : item.to }));
-  const canSearch = isPreview && ["/app/stock", "/app/leads", "/app/tasks"].includes(normalizedPath);
+  const canSearch = (isPreview || liveWorkspace?.active === true) && ["/app/stock", "/app/leads", "/app/tasks"].includes(normalizedPath);
   const searchRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!canSearch || menuOpen) return;
@@ -678,11 +715,12 @@ function AppShell({ demo, identityKey = "" }: { demo?: DemoSession; identityKey?
     setRequestSummary(null);
     setServiceRequests([]);
     setAppointmentStatus(null);
+    setWorkspaceError(false);
     setLiveLoading(true);
     void (async () => {
       try {
         const [organizationResult, profileResult] = await Promise.all([
-          supabase.from("organizations").select("id, name, city, province").order("created_at", { ascending: true }).limit(1).maybeSingle(),
+          supabase.from("organizations").select("id, name, city, province, onboarding_status").order("created_at", { ascending: true }).order("id").limit(1).maybeSingle(),
           supabase.from("profiles").select("id,full_name").maybeSingle(),
         ]);
         if (!active) return;
@@ -693,7 +731,7 @@ function AppShell({ demo, identityKey = "" }: { demo?: DemoSession; identityKey?
           return;
         }
         const organization = organizationResult.data;
-        setLiveWorkspace({ name: organization.name, email: "", branch: `${organization.city}, ${organization.province}` });
+        setLiveWorkspace({ id: organization.id, active: organization.onboarding_status === "active", name: organization.name, email: "", branch: `${organization.city}, ${organization.province}` });
         const [requestResult, servicesResult, appointmentResult] = await Promise.all([
           supabase.from("onboarding_requests").select("id,onboarding_user_id,plan_code,billing_interval,status,payment_status,subscription_amount_minor,due_today_minor,setup_fee_minor,setup_installments,setup_schedule_minor,tax_status").eq("organization_id", organization.id).maybeSingle(),
           supabase.from("service_requests").select("service_code,status").eq("organization_id", organization.id),
@@ -704,6 +742,7 @@ function AppShell({ demo, identityKey = "" }: { demo?: DemoSession; identityKey?
         if (servicesResult.data) setServiceRequests(servicesResult.data);
         if (appointmentResult.data) setAppointmentStatus(appointmentResult.data.status);
       } catch {
+        if (active) setWorkspaceError(true);
         if (active) setToast("We couldn’t load this workspace. Check your connection and try again.");
       } finally {
         if (active) setLiveLoading(false);
@@ -761,10 +800,10 @@ function AppShell({ demo, identityKey = "" }: { demo?: DemoSession; identityKey?
         </div>
         <div className="company-switcher">
           <span className="company-avatar">
-            {isPreview ? "MM" : (activeWorkspace?.name ?? "MM").slice(0, 2).toUpperCase()}
+            {isPreview ? "MM" : (activeWorkspace?.name ?? "–").slice(0, 2).toUpperCase()}
           </span>
           <span className="company-info">
-            <b>{activeWorkspace?.name || "Mzansi Motors"}</b>
+            <b>{activeWorkspace?.name || "Dealership"}</b>
             <small>{activeWorkspace?.branch || "Company workspace"}</small>
           </span>
           <Crm.ExpandMore size={18} />
@@ -801,7 +840,7 @@ function AppShell({ demo, identityKey = "" }: { demo?: DemoSession; identityKey?
           <Crm.NorthEast size={16} />
         </div>}
         <div className="profile-row">
-            <span className="profile-avatar">{profileName ? profileName.split(/\s+/).map(part => part[0]).slice(0, 2).join("").toUpperCase() : "AM"}</span>
+            <span className="profile-avatar">{profileName ? profileName.split(/\s+/).map(part => part[0]).slice(0, 2).join("").toUpperCase() : isPreview ? "AM" : "–"}</span>
           <span className="profile-info">
               <b>{profileName || (isPreview ? "Alex Morgan" : "Dealership member")}</b>
               <small>{isPreview ? "Workspace owner · Preview" : "Signed-in member"}</small>
@@ -841,7 +880,7 @@ function AppShell({ demo, identityKey = "" }: { demo?: DemoSession; identityKey?
             <b>{page.title.replace("Good morning, Alex", "Overview")}</b>
           </div>
           <div className="topbar-actions">
-            {(!isPreview || canSearch) && <div className="searchbox">
+            {canSearch && <div className="searchbox">
               <Crm.Search size={18} />
               <input
                 type="search"
@@ -905,7 +944,12 @@ function AppShell({ demo, identityKey = "" }: { demo?: DemoSession; identityKey?
               : normalizedPath === "/app/status" ? <ProductionWorkspaceHome workspace={activeWorkspace} request={null} services={[]} appointmentStatus={null} loading={false} preview />
               : <TasksPage search={search} demo={demo} />
             ) : normalizedPath === "/app" ? <ProductionWorkspaceHome workspace={activeWorkspace} request={requestSummary} services={serviceRequests} appointmentStatus={appointmentStatus} loading={liveLoading} />
-              : <ProductionModuleEmpty title={page.title} workspace={activeWorkspace} />}
+              : liveLoading ? <p role="status">Loading workspace…</p>
+              : workspaceError ? <p role="alert">Workspace unavailable. <button className="button button-outline" onClick={() => window.location.reload()}>Retry</button></p>
+              : !liveWorkspace?.active ? <section className="panel production-empty"><h2>{liveWorkspace ? "Workspace inactive" : "No dealership found"}</h2>
+                <p>Records are available when you belong to an active dealership.</p><Button to="/app">Workspace status</Button></section>
+              : <WorkspaceRecords key={liveWorkspace.id + normalizedPath} org={liveWorkspace.id} search={search}
+                  view={normalizedPath === "/app/stock" ? "stock" : normalizedPath === "/app/leads" ? "leads" : "tasks"} />}
           </div>
         </div>
       </main>
@@ -929,7 +973,7 @@ function WorkspaceRoute() {
 
 function LiveWorkspaceRoute() {
   const { userId } = useAuth();
-  return <AppShell identityKey={userId ?? ""} />;
+  return <AppShell key={userId} identityKey={userId ?? ""} />;
 }
 
 function ResumeCheckout({ request }: { request: OnboardingRequestSummary }) {
@@ -986,10 +1030,6 @@ function ProductionWorkspaceHome({ workspace, request, services, appointmentStat
 
 function ProductionTodo({ title, detail }: { title: string; detail: string }) {
   return <div className="production-todo-row"><Crm.RadioButtonUnchecked className="todo-empty-circle" size={20} /><span><b>{title}</b><small>{detail}</small></span><span className="todo-awaiting">Pending</span></div>;
-}
-
-function ProductionModuleEmpty({ title, workspace }: { title: string; workspace: Workspace | null }) {
-  return <section className="panel production-empty"><span className="metric-icon metric-lime"><Crm.DirectionsCar size={20} /></span><h2>{title}</h2><p>{workspace?.name ? `${workspace.name} has no ${title.toLowerCase()} records yet.` : "No live records are available for this workspace."} This module will show only records loaded from your company workspace; fictional demo data stays on the demo route.</p><Button to="/app">Return to workspace status <Crm.ArrowForward size={18} /></Button></section>;
 }
 
 function formatCurrencyMinor(amount: number) {

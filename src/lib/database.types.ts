@@ -2819,6 +2819,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      workspace_page: {
+        Args: { p_org: string; p_module: string; p_search?: string; p_status?: string; p_offset?: number }
+        Returns: Json
+      }
+      add_stock_vehicle: {
+        Args: { p_org: string; p_stock: string; p_make: string; p_model: string; p_year: number; p_price_minor: number; p_odometer: number }
+        Returns: string
+      }
+      capture_workspace_lead: {
+        Args: { p_org: string; p_name: string; p_email: string; p_phone: string; p_subject: string; p_message: string; p_source: string; p_consent: boolean; p_vehicle?: string }
+        Returns: string
+      }
+      add_workspace_task: {
+        Args: { p_org: string; p_title: string; p_assignee: string | null; p_due?: string; p_lead?: string }
+        Returns: string
+      }
       accept_organization_invitation: {
         Args: { p_token: string }
         Returns: string

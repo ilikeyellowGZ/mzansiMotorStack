@@ -350,8 +350,16 @@ function ClerkProtectedSession({ children }: { children: React.ReactNode }) {
     }
     void supabase.functions.invoke("provision-clerk-profile", { body: {} }).then(({ error }) => {
       if (!active) return;
-      if (error) setProvisionError("Verify your email address and try again. We couldn’t prepare your secure dealership profile yet.");
-      else setPreparedFor(userId);
+      if (!error) {
+        setPreparedFor(userId);
+        return;
+      }
+      const status = (error as { context?: Response }).context?.status;
+      setProvisionError(status === 401
+        ? "Check your sign-in and verify your primary email address before trying again."
+        : status === 503
+          ? "Profile setup is not configured. Please contact the site administrator."
+          : "We couldn’t prepare your dealership profile. Please try again.");
     }).catch(() => {
       if (active) setProvisionError("We couldn’t prepare your secure dealership profile. Check your connection and retry.");
     });

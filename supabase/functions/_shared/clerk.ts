@@ -16,12 +16,16 @@ export function createSupabaseServerClient(url: string, key: string) {
   });
 }
 
+export class ClerkSessionError extends Error {}
+export class ClerkConfigurationError extends Error {}
+
 export async function verifiedClerkUser(req: Request) {
   const secretKey = Deno.env.get("CLERK_SECRET_KEY");
-  if (!secretKey) throw new Error("CLERK_SECRET_KEY is not configured");
+  const expectedIssuer = Deno.env.get("CLERK_ISSUER");
+  if (!secretKey || !expectedIssuer) throw new ClerkConfigurationError("Clerk verification is not configured.");
   const authorization = req.headers.get("Authorization") ?? "";
   const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
-  if (!token) throw new Error("A Clerk session token is required");
+  if (!token) throw new ClerkSessionError("A Clerk session token is required");
 
   const authorizedParties = (Deno.env.get("APP_ALLOWED_ORIGINS") ?? "http://localhost:5173")
     .split(",").map((value) => value.trim()).filter(Boolean);
@@ -30,16 +34,15 @@ export async function verifiedClerkUser(req: Request) {
     secretKey,
     authorizedParties,
     ...(audience ? { audience } : {}),
-  });
-  const expectedIssuer = Deno.env.get("CLERK_ISSUER");
-  if (!expectedIssuer || claims.iss !== expectedIssuer) {
-    throw new Error("The Clerk token issuer does not match this environment");
+  }).catch(() => { throw new ClerkSessionError("The Clerk session could not be verified. Sign in again."); });
+  if (claims.iss !== expectedIssuer) {
+    throw new ClerkSessionError("The Clerk token issuer does not match this environment");
   }
   if (typeof claims.exp !== "number" || claims.exp <= Math.floor(Date.now() / 1000)) {
-    throw new Error("The Clerk session has expired. Sign in again to continue.");
+    throw new ClerkSessionError("The Clerk session has expired. Sign in again to continue.");
   }
   if (typeof claims.sub !== "string" || !claims.sub.startsWith("user_")) {
-    throw new Error("The Clerk session subject is invalid");
+    throw new ClerkSessionError("The Clerk session subject is invalid");
   }
   const response = await fetch(`https://api.clerk.com/v1/users/${encodeURIComponent(claims.sub)}`, {
     headers: { Authorization: `Bearer ${secretKey}` },
@@ -50,7 +53,7 @@ export async function verifiedClerkUser(req: Request) {
     (address: { id: string; verification?: { status?: string } }) =>
       address.id === user.primary_email_address_id && address.verification?.status === "verified",
   );
-  if (!verifiedEmail?.email_address) throw new Error("Verify your email address before continuing");
+  if (!verifiedEmail?.email_address) throw new ClerkSessionError("Verify your email address before continuing");
 
   return {
     clerkUserId: claims.sub as string,
