@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { askAssistant, saveAssistantSetupChoices, type SetupChoices } from "./assistantApi";
+import { askAssistant, saveAssistantSetupChoices, submitEnquiry, type SetupChoices } from "./assistantApi";
 
 const session = vi.hoisted(() => vi.fn());
 vi.mock("../lib/config", () => ({
@@ -54,6 +54,20 @@ describe("assistant request wiring", () => {
   it("blocks anonymous setup saves before fetch", async () => {
     await expect(saveAssistantSetupChoices(choices)).rejects.toThrow("Sign in");
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it("requires the matching receipt before confirming a public contact submission", async () => {
+    const enquiry = {
+      requestId: "sample-id", kind: "other" as const, name: "Sample", email: "a@example.test",
+      phone: "+27 000 000 000", dealership: "Sample dealer", summary: "Test only",
+    };
+    send.mockResolvedValueOnce(Response.json({ status: "received", requestId: "different" }))
+      .mockResolvedValueOnce(Response.json({ status: "received", requestId: enquiry.requestId }));
+    await expect(submitEnquiry(enquiry)).rejects.toThrow("not confirmed");
+    await expect(submitEnquiry(enquiry)).resolves.toMatchObject({ status: "received" });
+    for (const [, init] of send.mock.calls) {
+      expect(JSON.parse(String(init?.body))).toEqual({ action: "enquiry", ...enquiry });
+    }
   });
 
   it("passes through an actionable function error", async () => {

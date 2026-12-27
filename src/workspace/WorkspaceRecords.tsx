@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { leadSources } from "../lib/leadSources";
+import { LeadFollowUp } from "./LeadFollowUp";
+import { WhatsAppSetup } from "./WhatsAppSetup";
 import { assign, createRecord, explain, loadPage, markAvailable, statuses, toggleTask,
   type Item, type Member, type Page, type View } from "./records";
 import "./records.css";
 
 const labels = { stock: "vehicle", leads: "lead", tasks: "task" };
-const sources = ["other", "phone", "walk_in", "website", "facebook", "instagram", "tiktok", "marketplace", "referral", "whatsapp", "email"];
 const price = new Intl.NumberFormat("en-ZA", { style: "currency", currency: "ZAR" });
 const date = new Intl.DateTimeFormat("en-ZA", { timeZone: "Africa/Johannesburg", dateStyle: "medium", timeStyle: "short" });
-const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replaceAll("_", " ");
-type Editor = { view: View; parent?: string; context?: string };
+const label = (s: string) => s === "whatsapp" ? "WhatsApp" : s.charAt(0).toUpperCase() + s.slice(1).replaceAll("_", " ");
+type Editor = { view: View; parent?: string; context?: string } | { view: "followUp"; id: string };
 
 function Members({ members }: { members: Member[] }) {
   return <><option value="">Unassigned</option>
@@ -32,7 +34,7 @@ function Fields({ view, members }: { view: View; members: Member[] }) {
     <label className="field">Phone<input type="tel" name="phone" /></label>
     <p>Enter an email or phone. A matching customer will be linked without changing their details.</p>
     <label className="field">Subject<input name="subject" required /></label>
-    <label className="field">Source<select name="source">{sources.map(s => <option key={s} value={s}>{label(s)}</option>)}</select></label>
+    <label className="field">Source<select name="source">{leadSources.map(s => <option key={s} value={s}>{label(s)}</option>)}</select></label>
     <label className="field">Enquiry<textarea name="message" rows={2} /></label>
     <label><input name="consent" type="checkbox" /> Customer gave permission to respond to this enquiry</label>
   </>;
@@ -76,9 +78,10 @@ export default function WorkspaceRecords({ org, view, search }: { org: string; v
   const [notice, setNotice] = useState("");
   const [query, setQuery] = useState(search);
   useEffect(() => {
+    if (editor || search === query) return;
     const timer = setTimeout(() => { setQuery(search); setOffset(0); }, 250);
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [editor, query, search]);
   useEffect(() => {
     let active = true;
     setFailed(false);
@@ -117,21 +120,23 @@ export default function WorkspaceRecords({ org, view, search }: { org: string; v
       <label>Status <select value={status} disabled={locked} onChange={e => { setStatus(e.target.value); setOffset(0); }}>
         <option value="">All</option>{statuses[view].map(s => <option key={s} value={s}>{label(s)}</option>)}
       </select></label>
-      <button className="button button-outline" disabled={busy} onClick={() => refresh(n => n + 1)}>{failed ? "Retry" : "Refresh"}</button>
+      <button className="button button-outline" disabled={locked} onClick={() => refresh(n => n + 1)}>{failed ? "Retry" : "Refresh"}</button>
       {page?.manager && !editor && <button className="button button-primary" disabled={busy}
         onClick={() => begin({ view })}>Add {labels[view]}</button>}
     </div>
-    {error && <p role="alert">{error}</p>}
+    {error && editor?.view !== "followUp" && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {failed ? <p role="alert">Unable to load these records. Check your access or retry.</p>
       : !page ? <p role="status">Loading records…</p> : <>
         {!page.manager && <p>View only. {view !== "stock" && "Only records assigned to you are shown."}</p>}
-        {page.manager && editor && <form onSubmit={e => {
+        {view === "leads" && page.manager && <WhatsAppSetup key={org} org={org} />}
+        {page.manager && editor && editor.view !== "followUp" && <form onSubmit={e => {
           e.preventDefault();
           const data = new FormData(e.currentTarget);
           void save(() => createRecord(org, editor.view, data, editor.parent),
             label(labels[editor.view]) + " saved" + (editor.view === view ? "." : " in " + editor.view + "."));
         }}>
+          {search !== query && <p>Search will update when you finish editing.</p>}
           <h3>Add {labels[editor.view]} {editor.context && " · " + editor.context}</h3>
           <fieldset disabled={busy}><Fields view={editor.view} members={page.members} /></fieldset>
           <div className="record-actions">
@@ -158,12 +163,18 @@ export default function WorkspaceRecords({ org, view, search }: { org: string; v
                   <option disabled value={row.assigned_to_user_id}>Inactive member</option>}
                 <Members members={page.members} />
               </select></label>
-              {"subject" in row ? <button className="button button-outline" disabled={locked}
-                onClick={() => begin({ view: "tasks", parent: row.id, context: row.subject ?? "Enquiry" })}>Add task</button>
+              {"subject" in row ? <>
+                <button className="button button-outline" disabled={locked}
+                  onClick={() => begin({ view: "followUp", id: row.id })}>Follow-up</button>
+                <button className="button button-outline" disabled={locked}
+                  onClick={() => begin({ view: "tasks", parent: row.id, context: row.subject ?? "Enquiry" })}>Add task</button>
+              </>
               : row.status !== "cancelled" && <button className="button button-outline" disabled={locked}
                 onClick={() => void save(() => toggleTask(org, row), "Task updated.")}>{row.status === "completed" ? "Reopen" : "Complete"}</button>}
             </>}
           </div>}
+          {page.manager && editor?.view === "followUp" && editor.id === row.id &&
+            <LeadFollowUp org={org} id={row.id} busy={busy} error={error} save={save} cancel={() => begin(null)} />}
         </article>)}
         {(offset > 0 || page.hasMore) && <div className="record-actions">
           <button className="button button-outline" disabled={locked || !offset} onClick={() => setOffset(offset - 30)}>Previous</button>

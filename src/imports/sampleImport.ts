@@ -1,4 +1,5 @@
 import { templateCsv, type ImportResult, type ImportType } from "./csvImport";
+import { leadSources } from "../lib/leadSources";
 
 // Fixed template rows only. These illustrate the review table, never a server decision.
 export function sampleCsv(type: ImportType) {
@@ -23,6 +24,7 @@ export function reviewSamples(type: ImportType, records: Record<string, string |
     else if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) reason = "Email address is invalid.";
     else if (!record.first_name && !record.last_name && !record.business_name) reason = "A customer name or business name is required.";
     else if (type === "leads" && !record.subject) reason = "Lead subject is required.";
+    else if (type === "leads" && !leadSources.includes(String(record.source ?? "").trim() || "other")) reason = "Lead source is unsupported.";
     if (reason) return { row_number, status: "invalid", reason };
     const key = type === "vehicles" ? String(record.stock_number) : [contact, record.subject].join(":");
     if (seen.has(key)) return { row_number, status: "duplicate", reason: "Another row in this sample has the same details." };

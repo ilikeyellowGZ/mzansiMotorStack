@@ -6,10 +6,8 @@ The source file stays in the browser. The mapped rows are sent to `process_csv_i
 
 Vehicle imports require a dealership location. Prices in the CSV are ZAR major units, for example `239900.00`; the database stores cents. Leads require a contact email or phone and a subject. A lead import links to an existing customer by email or phone, or creates a customer first. Marketing consent defaults to **off** for imported contacts. Imported vehicles default to draft status, and leads to new status.
 
-## Deployment
+## Deployment and verification
 
-Apply `supabase/migrations/20261203111639_csv_data_import.sql` after the Clerk identity migration, then deploy the new frontend. The function runs with the caller's privileges and requires an active owner or manager membership. `import_jobs` has tenant-scoped RLS. The app's generated database type includes the new RPC signature.
+Follow the [ordered migration plan](PRODUCTION-READINESS.md). The caller-scoped process_csv_import function requires an active owner or manager membership. The live workspace migration also restricts access to operational records and import history to active organizations. Pending and closed organizations cannot commit imports.
 
-`npm test` runs parser tests and an embedded Postgres check that compiles the migration and exercises all three record types, repeat imports, and an unauthorized organization ID. It does not reproduce Supabase RLS, Clerk claims, Storage or a hosted project. The local environment has no Docker or Postgres service, so the migration has not been applied to Supabase here. Before enabling the route in a connected development project, apply the pending base and Clerk migrations, then verify a preview and commit for each type with two separate dealerships and a salesperson account. Check that duplicate and invalid rows are skipped, that a retry does not create extra records, and that one dealership cannot preview or commit into another.
-
-This workflow handles CSV records only. Other document and media uploads still need the separate storage and scanning workflow.
+The isolated CSV check exercises parsing and import behavior with stub tables. The separate workspace test runs the CSV function under PostgreSQL row-level security with synthetic Clerk subjects and verifies visibility in the live record queries. Neither test verifies a hosted project. Before release, repeat preview, commit, duplicate handling and tenant checks in an approved staging environment.

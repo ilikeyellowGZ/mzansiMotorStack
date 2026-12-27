@@ -7,6 +7,12 @@
 .records [role=alert] { color: var(--color-warning-text); font-weight: 600; }
 .records small { color: var(--color-success-text); font-weight: 700; }
 .records form { padding: var(--space-4); background: var(--color-info-surface); border-radius: var(--radius-control); }
+.records .lead-follow-up { width: 100%; min-width: 0; box-sizing: border-box; }
+.records .whatsapp-setup { border: 1px solid var(--color-border); border-radius: var(--radius-control); }
+.records .whatsapp-setup summary { padding: var(--space-4); font-weight: 600; cursor: pointer; }
+.records .whatsapp-setup > div { padding: 0 var(--space-4) var(--space-4); max-width: 75ch; line-height: 1.5; }
+.records .whatsapp-setup ul { padding-left: var(--space-5); }
+.records .whatsapp-setup li + li, .records .whatsapp-setup button { margin-top: var(--space-2); }
 .records fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); align-items: center; gap: var(--space-4); min-width: 0; margin: var(--space-4) 0; border: 0; padding: 0; }
 .records select { max-width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); color: inherit; font: inherit; padding: var(--space-3); }
 .records button:disabled, .records select:disabled { cursor: default; opacity: .6; }

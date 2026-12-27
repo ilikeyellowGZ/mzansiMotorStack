@@ -269,7 +269,7 @@ function ContactPage() {
             </p>
             <div className="contact-side-note" id="contact-preview">
               <ShieldCheck size={18} aria-hidden="true" /> {live
-                ? <span>We store this enquiry for review for up to 90 days. See our <Link to="/privacy">privacy notice</Link>. Please leave out sensitive information.</span>
+                ? <span>We save this enquiry for review with a 90-day expiry. See our <Link to="/privacy">privacy notice</Link>. Please leave out sensitive information.</span>
                 : "This preview checks your details without sending or saving them."}
             </div>
           </div>

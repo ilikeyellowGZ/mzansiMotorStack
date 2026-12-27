@@ -6,7 +6,7 @@ alter table public.assistant_enquiries add column phone text
 do $$
 declare relation_name text;
 begin
-  foreach relation_name in array array['vehicles', 'customers', 'leads', 'dealership_tasks'] loop
+  foreach relation_name in array array['vehicles', 'customers', 'leads', 'dealership_tasks', 'import_jobs'] loop
     execute format('create policy active_workspace on public.%I as restrictive for all to authenticated
       using (exists (select from public.organizations o where o.id = organization_id and o.onboarding_status = ''active''))',
       relation_name);
@@ -62,7 +62,8 @@ language sql stable security definer set search_path = '' as $$
     coalesce(nullif(trim(p.full_name), ''), initcap(m.role) || ' ' || left(m.user_id::text, 8)))
     order by p.full_name, m.user_id), '[]'::jsonb)
   from public.organization_memberships m join public.profiles p on p.id = m.user_id
-  where m.organization_id = p_org and m.status = 'active' and public.is_organization_manager(p_org);
+  where m.organization_id = p_org and m.status = 'active' and public.is_organization_manager(p_org)
+    and exists (select from public.organizations where id = p_org and onboarding_status = 'active');
 $$;
 revoke all on function private.workspace_assignees(uuid) from public, anon;
 grant execute on function private.workspace_assignees(uuid) to authenticated;
@@ -104,7 +105,7 @@ begin
   elsif p_module = 'leads' then
     select jsonb_agg(to_jsonb(r)) into records from (
       select l.id, l.subject, l.enquiry_message, l.status, l.source, l.assigned_to_user_id,
-        l.follow_up_at, l.updated_at, l.consent_to_contact,
+        l.follow_up_at, l.updated_at, (l.consent_to_contact and l.consent_captured_at is not null) as consent_to_contact,
         coalesce(c.business_name, nullif(trim(concat_ws(' ', c.first_name, c.last_name)), '')) as customer,
         c.email, c.phone, nullif(concat_ws(' ', v.make, v.model, v.model_year), '') as vehicle
       from public.leads l

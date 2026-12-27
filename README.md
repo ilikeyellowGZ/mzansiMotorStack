@@ -21,7 +21,7 @@ Open `/demo` and select a buyer under **Needs your attention** or **Leads**. Ass
 
 The demo bypasses Clerk and the assistant, uses local DM Sans files and never loads dealership records. In demo mode, `/app` workspace routes also redirect to the sample experience. Production still uses protected setup and empty states for operational screens. The populated dashboard, assignment and daily task interactions are design previews.
 
-The Supabase project is linked and the existing database migrations are applied. Clerk authentication is implemented in the repository, but the new identity migration and Edge Functions still need to be applied/deployed after Clerk, Supabase third-party auth, Resend and Netlify are configured. Production onboarding also remains gated until legal notices and pricing configuration are approved. Follow the [Clerk authentication setup guide](docs/CLERK-AUTH-SETUP.md) before enabling live signup.
+See the [production-readiness plan](docs/PRODUCTION-READINESS.md) for the ordered migration manifest, Clerk cutover checks, function dependencies, required settings and release blockers. The live inventory, leads, tasks and contact paths have been validated locally. Check the target migration ledger and deployed functions separately. Production onboarding requires approved notices and matching database versions.
 
 ## Build and checks
 
@@ -55,6 +55,7 @@ The existing onboarding wizard remains the final review and submission path. The
 
 ## Key files
 
+- [Customer follow-ups](docs/CUSTOMER-FOLLOW-UPS.md) covers manual tracking in Leads, the WhatsApp and SMS audit, and decisions needed before enabling delivery.
 - `src/onboarding/OnboardingWizard.tsx` — owner setup, invitation acceptance, pricing, and appointment-request screens.
 - `src/lib/onboarding.ts` — plan totals, setup prices, and quote arithmetic.
 - `supabase/migrations/` — linked-project migrations for onboarding, dealership operations, private Storage buckets, row security, and indexes.

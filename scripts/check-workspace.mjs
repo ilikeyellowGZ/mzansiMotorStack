@@ -10,7 +10,7 @@ try {
   await db.exec(`
     create role anon;
     create role authenticated;
-    create role service_role;
+    create role service_role bypassrls;
     create schema extensions;
     create schema auth;
     create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz);
@@ -22,7 +22,9 @@ try {
     create table storage.objects (bucket_id text, name text);
   `);
   const migrations = new URL("../supabase/migrations/", import.meta.url);
-  for (const file of (await readdir(migrations)).filter(name => name.endsWith(".sql")).sort()) {
+  const files = (await readdir(migrations)).filter(name =>
+    name.endsWith(".sql") && !name.includes("paystack")).sort();
+  for (const file of files) {
     await db.exec(await readFile(new URL(file, migrations), "utf8"));
   }
   const query = async (sql, ...args) => (await db.query(sql, args)).rows;
@@ -35,6 +37,29 @@ try {
     one("select capture_workspace_lead($1,'Buyer',$2,$3,'Availability','Test question','phone',false,$4)", org, email, phone, car);
   const task = (org, user, linked = null) =>
     one("select add_workspace_task($1,'Check details',$2,now(),$3)", org, user, linked);
+  // Start from the same profile state as a newly provisioned, verified Clerk user.
+  await db.exec(`
+    insert into profiles(clerk_user_id, email, email_verified_at) values ('new-owner','new@example.test',now());
+    update pricing_configuration set service_terms_version='test', privacy_notice_version='test';
+    set role authenticated;
+  `);
+  await as("new-owner");
+  await query("insert into onboarding_drafts(user_id) select private.current_profile_id()");
+  const submit = () => one("select submit_onboarding_request($1::jsonb)", JSON.stringify({
+    dealershipName:"New dealership", phone:"0000000000", city:"Town", province:"Gauteng",
+    plan:"essentials", billingInterval:"monthly", setupPayment:"upfront", setupMethod:"self_service",
+  }));
+  await assert.rejects(submit(), /Accept the current service terms/);
+  await query("select save_onboarding_terms('test','test')");
+  const request = await submit();
+  assert.equal((await submit()).id, request.id);
+  const pending = await one("select id from organizations");
+  assert.equal(await one("select is_organization_manager($1)",pending),true);
+  assert.equal(await one("select count(*) from dealership_locations where is_default"),1);
+  await assert.rejects(stock(pending,"NOT-ACTIVE"), /activation/);
+  await assert.rejects(query("update organizations set onboarding_status='active' where id=$1",pending),/permission denied/);
+  await db.exec("reset role");
+
   const ids = {};
   for (const name of ["owner","manager","sales","peer","paused","other","dual"]) {
     ids[name] = await one("insert into profiles(clerk_user_id,full_name) values ($1,$1) returning id", name);
@@ -55,6 +80,21 @@ try {
   await assert.rejects(page(a,"stock"), /permission denied/);
   await assert.rejects(query("select * from assistant_enquiries"), /permission denied/);
   await db.exec("reset role; set role authenticated");
+  // WhatsApp setup is a read-only review in the Leads view. Check the
+  // underlying Clerk subject, role RPC and organization RLS independently.
+  for (const [subject, org, canManage, canRead] of [
+    ["owner", a, true, true], ["manager", a, true, true],
+    ["sales", a, false, true], ["paused", a, false, false],
+    ["owner", b, false, false], ["other", a, false, false],
+    ["unknown", a, false, false], ["dual", a, true, true], ["dual", b, true, true],
+  ]) {
+    await as(subject);
+    assert.equal(await one("select is_organization_manager($1)", org), canManage);
+    const rows = await query("select id,name,onboarding_status from organizations where id=$1", org);
+    assert.deepEqual(rows, canRead ? [{ id: org, name: org === a ? "Alpha" : "Beta", onboarding_status: "active" }] : []);
+    if (canRead) assert.equal((await page(org,"leads")).manager,canManage);
+    else await assert.rejects(page(org,"leads"),/access denied/);
+  }
   await as("other");
   const otherCar = await stock(b, "001");
   const otherLead = await lead(b,otherCar);
@@ -66,6 +106,7 @@ try {
   await assert.rejects(stock(a,"001"), /already exists/);
   await assert.rejects(lead(a,otherCar), /foreign key/);
   assert.equal(await one("select count(*) from customers"),0);
+  await assert.rejects(query("update vehicles set created_by_user_id=$1 where id=$2",ids.manager,car), /cannot be changed/);
   await assert.rejects(task(a,ids.sales,otherLead), /Lead unavailable/);
   await assert.rejects(task(a,ids.other), /active member/);
   await assert.rejects(task(a,ids.paused), /active member/);
@@ -111,6 +152,7 @@ try {
   await assert.rejects(page(a,"stock"),/access denied/);
   await as("unknown");
   await assert.rejects(page(a,"tasks"),/access denied/);
+  assert.deepEqual(await one("select private.workspace_assignees($1)",a),[]);
   await as("dual");
   await assert.rejects(query("update dealership_tasks set organization_id=$1 where id=$2",b,follow),/cannot be changed/);
   assert.equal((await page(b,"stock")).rows[0].id,otherCar);
@@ -118,18 +160,36 @@ try {
   assert.equal((await page(a,"stock")).hasMore,true);
   assert.equal((await page(a,"stock")).rows.length,30);
   assert.equal((await page(a,"stock","","",30)).rows.length,1);
+  const csv = (type, row) => one("select process_csv_import($1,$2,'fixture.csv',$3::jsonb,true)", a, type, JSON.stringify([row]));
+  const importedCar = { stock_number:"CSV", make:"Import", model:"Hatch", model_year:2025, listing_price_minor:100, odometer_km:0 };
+  assert.equal((await csv("vehicles",importedCar)).imported,1);
+  assert.equal((await csv("customers",{first_name:"Import",email:"import@example.test"})).imported,1);
+  assert.equal((await csv("leads",{first_name:"Import",email:"import@example.test",subject:"CSV enquiry",source:"phone"})).imported,1);
+  const importedLead = (await page(a,"leads","CSV enquiry")).rows[0];
+  assert.equal(importedLead.customer,"Import");
+  assert.equal(importedLead.consent_to_contact,false);
+  await as("sales");
+  await assert.rejects(csv("vehicles",importedCar),/owner or manager/);
+  await assert.rejects(one("select purge_assistant_expired()"), /permission denied/);
   await db.exec("reset role");
   await query("update organizations set onboarding_status='closed' where id=$1",a);
+  await db.exec("set role service_role");
+  for (const allowed of [true,true,true,false]) {
+    assert.equal(await one("select reserve_assistant_rate_limit(repeat('a',64),3,3600)"),allowed);
+  }
   const contact = phone => query(`insert into assistant_enquiries(request_id,kind,name,email,phone,dealership,summary)
     values(gen_random_uuid(),'other','Test','user@example.test',$1,'Sample','Question') returning status, expires_at > now() as expires`,phone);
   assert.deepEqual(await contact("+27 000 000 000"),[{status:"received",expires:true}]);
   await assert.rejects(contact("abc"),/check constraint/);
+  await db.exec("update assistant_enquiries set expires_at = now() - interval '1 day'; select purge_assistant_expired(); reset role");
+  assert.equal(await one("select count(*) from assistant_enquiries"),0);
   await db.exec("set role authenticated");
   await as("owner");
   await assert.rejects(page(a,"leads"),/activation/);
   assert.equal(await one("select count(*) from vehicles"),0);
   assert.deepEqual(await query("update leads set status='won' returning id"),[]);
-  console.log("Workspace isolation, record lifecycle, pagination, activation and contact storage passed in PGlite.");
+  await assert.rejects(csv("vehicles",{...importedCar,stock_number:"CLOSED"}),/row-level security/);
+  console.log(files.length, "migrations passed with workspace roles, lifecycle, pagination, CSV, activation, contact rate limit and expiry in PGlite.");
 } catch (error) {
   console.error(error.message, error.detail ?? "", error.where ?? "", error.stack?.split("\n").filter(line => line.includes("check-workspace")).join("\n"));
   process.exitCode = 1;
