@@ -35,10 +35,10 @@ begin
     join pg_attribute a on a.attrelid = fk.conrelid and a.attnum = key.attnum
     where key.ord = 1;
     delete_rule := case fk.confdeltype
-      when 'c' then ' cascade'
-      when 'n' then ' set null'
-      when 'd' then ' set default'
-      when 'r' then ' restrict'
+      when 'c' then ' on delete cascade'
+      when 'n' then ' on delete set null'
+      when 'd' then ' on delete set default'
+      when 'r' then ' on delete restrict'
       else ''
     end;
     execute format('alter table %s drop constraint %I', fk.relation_name, fk.conname);

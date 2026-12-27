@@ -99,6 +99,21 @@ export const emptyAnswers: OnboardingAnswers = {
   appointmentNotes: "",
 };
 
+const dealershipDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Johannesburg" });
+
+export function earliestAppointmentDate(now = new Date()) {
+  return dealershipDate.format(new Date(now.getTime() + 86_400_000));
+}
+
+export function validateDealership(answers: OnboardingAnswers) {
+  const { dealershipName, city, phone, province } = answers;
+  if (dealershipName.trim().length < 2 || dealershipName.trim().length > 120) return "Enter a dealership name of 2 to 120 characters.";
+  if (phone.trim().length < 7 || phone.trim().length > 30) return "Enter a contact number of 7 to 30 characters.";
+  if (city.trim().length < 2 || city.trim().length > 100) return "Enter a city or town of 2 to 100 characters.";
+  if (!province.trim()) return "Choose a province.";
+  return "";
+}
+
 export function getSetupScope(plan: PlanCode, method: SetupMethod) {
   const exclusions = [
     "Paper transcription, complex cleanup, unsupported imports and custom integrations require a separate itemised quote",

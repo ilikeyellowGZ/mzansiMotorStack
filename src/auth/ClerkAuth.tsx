@@ -87,6 +87,7 @@ export function AuthEntryPage({ mode }: { mode: AuthMode }) {
   const [searchParams] = useSearchParams();
   const redirectUrl = safeInternalPath(searchParams.get("redirect_url"));
   const isSignIn = mode === "login";
+  const returnQuery = searchParams.has("redirect_url") ? "?redirect_url=" + encodeURIComponent(redirectUrl) : "";
   const formProps = {
     routing: "path" as const,
     forceRedirectUrl: redirectUrl,
@@ -106,16 +107,16 @@ export function AuthEntryPage({ mode }: { mode: AuthMode }) {
               ? "Sign in to your MzansiMotorStack workspace."
               : "Verify your email to continue to dealership setup."}
           </p>
-          {!hasClerkConfig ? (
+          {!hasClerkConfig || !hasSupabaseConfig ? (
             <div className="auth-entry-unavailable">
               <h2>{isSignIn ? "Sign-in setup is required" : "Sign-up setup is required"}</h2>
-              <p>Set <code>VITE_CLERK_PUBLISHABLE_KEY</code> to enable authentication in this environment.</p>
+              <p>Configure Clerk and Supabase for this site before signing in or creating an account.</p>
               <Link to="/demo">Explore the demo</Link>
             </div>
           ) : isSignIn ? (
-            <SignIn {...formProps} path="/login" signUpUrl="/signup" />
+            <SignIn {...formProps} path="/login" signUpUrl={"/signup" + returnQuery} signUpForceRedirectUrl={redirectUrl} />
           ) : (
-            <SignUp {...formProps} path="/signup" signInUrl="/login" />
+            <SignUp {...formProps} path="/signup" signInUrl={"/login" + returnQuery} signInForceRedirectUrl={redirectUrl} />
           )}
         </section>
 
@@ -151,7 +152,7 @@ export function ClerkLogoutButton() {
 }
 
 export function AcceptInvitePage() {
-  if (!hasClerkConfig) return <ClerkSetupRequired />;
+  if (!hasClerkConfig || !hasSupabaseConfig) return <ClerkSetupRequired />;
   return <AcceptInvitePageConfigured />;
 }
 
@@ -175,6 +176,7 @@ function AcceptInvitePageConfigured() {
         }
         if (!supabase) throw new Error("The Supabase project is not configured.");
         const provision = await supabase.functions.invoke("provision-clerk-profile", { body: {} });
+        if (!active) return;
         if (provision.error) throw provision.error;
         const result = await supabase.functions.invoke("accept-clerk-invitation", { body: { token } });
         if (result.error) {
@@ -191,9 +193,10 @@ function AcceptInvitePageConfigured() {
       }
     })();
     return () => { active = false; };
-  }, [isLoaded, isSignedIn, token, user, navigate]);
+  }, [isLoaded, isSignedIn, token, user?.id, user?.primaryEmailAddress?.verification?.status, navigate]);
 
   if (!isLoaded) return <main className="route-loading" role="status">Checking your sign-in…</main>;
+  if (!token && params.get("pending") === "1") return <main className="clerk-auth-page"><Brand /><h1>Check your email</h1><p>You have a pending dealership invitation. Open the link in the invitation email while signed in with the invited address.</p><Link to="/account">Manage account</Link></main>;
   if (!token) return <main className="clerk-auth-page"><Brand /><h1>Open your invitation link</h1><p>This link is missing its secure invitation token. Ask the dealership owner to send a new invitation.</p><Link className="button button-dark" to="/login">Sign in</Link></main>;
   if (!isSignedIn) return <main className="clerk-auth-page"><Brand /><h1>Accept your invitation</h1><p>Sign in with the invited email address, or create an account to continue.</p><SignIn routing="hash" signUpUrl={`/signup?redirect_url=${encodeURIComponent(`/accept-invite?token=${encodeURIComponent(token)}`)}`} signUpForceRedirectUrl={`/accept-invite?token=${encodeURIComponent(token)}`} fallbackRedirectUrl={`/accept-invite?token=${encodeURIComponent(token)}`} appearance={appearance} /></main>;
   return <main className="clerk-auth-page"><Brand /><h1>Accept your invitation</h1><p role={error ? "alert" : "status"}>{error || status}</p>{error && <p>Check that you are signed in with the invited verified email. Expired, revoked, and already used links need a new invitation.</p>}<Link className="button button-dark" to="/account">Manage account</Link></main>;
@@ -228,8 +231,11 @@ export function InviteStaffPage() {
     let active = true;
     void (async () => {
       try {
-        const { data, error: queryError } = await supabase?.from("organization_memberships").select("organization_id")
-          .eq("role", "owner").eq("status", "active").limit(1).maybeSingle() ?? { data: null, error: null };
+        if (!supabase) throw new Error("Supabase is not configured.");
+        const { data: profile, error: profileError } = await supabase.from("profiles").select("id").single();
+        if (profileError) throw profileError;
+        const { data, error: queryError } = await supabase.from("organization_memberships").select("organization_id")
+          .eq("user_id", profile.id).eq("role", "owner").eq("status", "active").limit(1).maybeSingle();
         if (queryError) throw queryError;
         if (!data) { if (active) setError("Only an active dealership owner can manage team access."); return; }
         if (!active) return;
@@ -330,34 +336,38 @@ export function ClerkProtected({ children }: { children: React.ReactNode }) {
 function ClerkProtectedSession({ children }: { children: React.ReactNode }) {
   const { isLoaded, isSignedIn, userId } = useAuth();
   const location = useLocation();
-  const [provisioning, setProvisioning] = useState(true);
+  const [preparedFor, setPreparedFor] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [provisionError, setProvisionError] = useState("");
   useEffect(() => {
     if (!isLoaded || !isSignedIn || !userId) return;
     let active = true;
-    setProvisioning(true);
+    setPreparedFor(null);
     setProvisionError("");
     if (!supabase) {
       setProvisionError("Supabase is not configured. Add the project URL and publishable key, then reload.");
-      setProvisioning(false);
       return;
     }
     void supabase.functions.invoke("provision-clerk-profile", { body: {} }).then(({ error }) => {
       if (!active) return;
       if (error) setProvisionError("Verify your email address and try again. We couldn’t prepare your secure dealership profile yet.");
-      setProvisioning(false);
+      else setPreparedFor(userId);
     }).catch(() => {
-      if (active) { setProvisionError("We couldn’t prepare your secure dealership profile. Check your connection and retry."); setProvisioning(false); }
+      if (active) setProvisionError("We couldn’t prepare your secure dealership profile. Check your connection and retry.");
     });
     return () => { active = false; };
-  }, [isLoaded, isSignedIn, userId]);
+  }, [attempt, isLoaded, isSignedIn, userId]);
   if (!isLoaded) return <main className="route-loading" role="status">Checking your sign-in…</main>;
   if (!isSignedIn) {
     const returnPath = `${location.pathname}${location.search}`;
     return <Navigate to={`/login?redirect_url=${encodeURIComponent(safeInternalPath(returnPath))}`} replace />;
   }
-  if (provisioning) return <main className="route-loading" role="status">Securing your account…</main>;
-  if (provisionError) return <main className="clerk-auth-page"><h1>Account setup is incomplete</h1><p role="alert">{provisionError}</p><button className="button button-primary" disabled={!supabase} onClick={() => { if (!supabase) return; setProvisioning(true); setProvisionError(""); void supabase.functions.invoke("provision-clerk-profile", { body: {} }).then(({ error }) => { if (error) setProvisionError("Profile setup failed. Check your configuration and try again."); setProvisioning(false); }).catch(() => { setProvisionError("Profile setup failed. Check your connection and try again."); setProvisioning(false); }); }}>Try again</button></main>;
+  if (provisionError) return <main className="clerk-auth-page">
+    <h1>Account setup is incomplete</h1>
+    <p role="alert">{provisionError}</p>
+    <button className="button button-primary" onClick={() => setAttempt(value => value + 1)}>Try again</button>
+  </main>;
+  if (!userId || preparedFor !== userId) return <main className="route-loading" role="status">Securing your account…</main>;
   return children;
 }
 

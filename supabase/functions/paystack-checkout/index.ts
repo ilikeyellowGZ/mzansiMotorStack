@@ -91,7 +91,7 @@ Deno.serve(async (request) => {
     if (origin) {
       const parsedOrigin = new URL(origin);
       if (parsedOrigin.protocol === "https:" || parsedOrigin.hostname === "localhost") {
-        callbackUrl = new URL("/start", parsedOrigin).toString();
+        callbackUrl = new URL("/onboarding", parsedOrigin).toString();
       }
     }
     const transaction = await paystackRequest<InitializedTransaction>("/transaction/initialize", {

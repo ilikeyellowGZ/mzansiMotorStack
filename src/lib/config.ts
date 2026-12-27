@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { fetchSupabase } from "./fetchSupabase";
 import type { Database } from "./database.types";
 
 type AppMode = "demo" | "production" | "unconfigured";
@@ -21,9 +22,9 @@ export const appMode: AppMode =
 export const supabaseUrl = env.VITE_SUPABASE_URL?.trim() ?? "";
 export const supabasePublishableKey =
   env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() ?? "";
-export const hasSupabaseConfig = Boolean(supabaseUrl && supabasePublishableKey);
+export const hasSupabaseConfig = appMode === "production" && Boolean(supabaseUrl && supabasePublishableKey);
 export const clerkPublishableKey = env.VITE_CLERK_PUBLISHABLE_KEY?.trim() ?? "";
-export const hasClerkConfig = clerkPublishableKey.startsWith("pk_");
+export const hasClerkConfig = appMode === "production" && clerkPublishableKey.startsWith("pk_");
 
 let clerkAccessToken: (() => Promise<string | null>) | null = null;
 export function setClerkAccessTokenProvider(provider: (() => Promise<string | null>) | null) {
@@ -35,6 +36,7 @@ export async function getClerkAccessToken() {
 
 export const supabase = hasSupabaseConfig
   ? createClient<Database>(supabaseUrl, supabasePublishableKey, {
+      global: { fetch: fetchSupabase },
       accessToken: async () => clerkAccessToken?.() ?? null,
       auth: {
         autoRefreshToken: false,

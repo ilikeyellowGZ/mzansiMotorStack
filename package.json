@@ -8,7 +8,7 @@
     "dev:demo": "vite --mode demo",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "test": "vitest run && node scripts/check-csv-import.mjs",
+    "test": "vitest run && node scripts/check-csv-import.mjs && node scripts/check-onboarding.mjs",
     "doctor": "npx react-doctor@latest",
     "video:studio": "remotion studio src/remotion/index.tsx",
     "video:render": "remotion render src/remotion/index.tsx DealershipWalkthrough public/marketing/dealership-walkthrough.mp4 --muted --crf=21 --jpeg-quality=94 && remotion still src/remotion/index.tsx DealershipWalkthrough public/marketing/dealership-walkthrough-poster.webp --frame=33 --image-format=webp"

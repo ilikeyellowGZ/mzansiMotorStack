@@ -14,9 +14,11 @@ import {
 const OnboardingWizard = lazy(() => import("./onboarding/OnboardingWizard").then(module => ({ default: module.OnboardingWizard })));
 const ImportPage = lazy(() => import("./imports/ImportPage").then(module => ({ default: module.ImportPage })));
 const ActivityChart = lazy(() => import("./demo/ActivityChart"));
-import { appMode, supabase } from "./lib/config";
+import { appMode, hasApprovedLegalNotices, isPreviewMode, supabase } from "./lib/config";
 import { formatMoney, marketingPlans, performancePartnership, type MarketingPlanCode } from "./lib/onboarding";
 import { AcceptInvitePage, AccountPage, AuthEntryPage, type AuthMode, ClerkLogoutButton, ClerkProtected, InviteStaffPage } from "./auth/ClerkAuth";
+import { startPaystackCheckout } from "./lib/onboardingRepository";
+import { startDestination } from "./auth/redirect";
 import { useAuth } from "@clerk/react";
 import { AssistantHost } from "./assistant/AssistantHost";
 import { AdCarousel } from "./marketing/AdCarousel";
@@ -504,6 +506,10 @@ function TermsNotice() {
 }
 
 function PublicAuth({ mode }: { mode: AuthMode }) {
+  if (isPreviewMode) return <Navigate to={mode === "signup" ? "/onboarding" : "/demo"} replace />;
+  if (mode === "signup" && appMode === "production" && !hasApprovedLegalNotices) {
+    return <OnboardingWizard />;
+  }
   return (
     <div className="public-site public-auth">
       <AuthEntryPage mode={mode} />
@@ -565,6 +571,9 @@ const navItems = [
 ];
 
 type OnboardingRequestSummary = {
+  id: string;
+  onboarding_user_id: string;
+  canResume: boolean;
   plan_code: string;
   billing_interval: string;
   status: string;
@@ -674,7 +683,7 @@ function AppShell({ demo, identityKey = "" }: { demo?: DemoSession; identityKey?
       try {
         const [organizationResult, profileResult] = await Promise.all([
           supabase.from("organizations").select("id, name, city, province").order("created_at", { ascending: true }).limit(1).maybeSingle(),
-          supabase.from("profiles").select("full_name").maybeSingle(),
+          supabase.from("profiles").select("id,full_name").maybeSingle(),
         ]);
         if (!active) return;
         if (organizationResult.error) throw organizationResult.error;
@@ -686,12 +695,12 @@ function AppShell({ demo, identityKey = "" }: { demo?: DemoSession; identityKey?
         const organization = organizationResult.data;
         setLiveWorkspace({ name: organization.name, email: "", branch: `${organization.city}, ${organization.province}` });
         const [requestResult, servicesResult, appointmentResult] = await Promise.all([
-          supabase.from("onboarding_requests").select("plan_code,billing_interval,status,payment_status,subscription_amount_minor,due_today_minor,setup_fee_minor,setup_installments,setup_schedule_minor,tax_status").eq("organization_id", organization.id).maybeSingle(),
+          supabase.from("onboarding_requests").select("id,onboarding_user_id,plan_code,billing_interval,status,payment_status,subscription_amount_minor,due_today_minor,setup_fee_minor,setup_installments,setup_schedule_minor,tax_status").eq("organization_id", organization.id).maybeSingle(),
           supabase.from("service_requests").select("service_code,status").eq("organization_id", organization.id),
           supabase.from("appointment_requests").select("status").eq("organization_id", organization.id).maybeSingle(),
         ]);
         if (!active) return;
-        if (requestResult.data) setRequestSummary(requestResult.data as OnboardingRequestSummary);
+        if (requestResult.data) setRequestSummary({ ...requestResult.data, canResume: requestResult.data.onboarding_user_id === profileResult.data?.id });
         if (servicesResult.data) setServiceRequests(servicesResult.data);
         if (appointmentResult.data) setAppointmentStatus(appointmentResult.data.status);
       } catch {
@@ -923,6 +932,33 @@ function LiveWorkspaceRoute() {
   return <AppShell identityKey={userId ?? ""} />;
 }
 
+function ResumeCheckout({ request }: { request: OnboardingRequestSummary }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  if (!request.canResume || !hasApprovedLegalNotices ||
+      !["pending_payment", "awaiting_billing_configuration"].includes(request.status) ||
+      !["pending", "failed", "not_configured"].includes(request.payment_status)) return null;
+
+  async function resume() {
+    setBusy(true);
+    setError("");
+    try {
+      const checkout = await startPaystackCheckout(request.id);
+      window.location.assign(checkout.checkoutUrl);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to resume checkout.");
+      setBusy(false);
+    }
+  }
+
+  return <>
+    <Button variant="outline" disabled={busy} onClick={resume}>
+      {busy ? "Opening checkout…" : "Resume Paystack checkout · " + formatCurrencyMinor(request.due_today_minor)}
+    </Button>
+    {error && <p role="alert">{error}</p>}
+  </>;
+}
+
 function ProductionWorkspaceHome({ workspace, request, services, appointmentStatus, loading, preview = false }: {
   preview?: boolean;
   workspace: Workspace | null;
@@ -932,7 +968,7 @@ function ProductionWorkspaceHome({ workspace, request, services, appointmentStat
   loading: boolean;
 }) {
   if (loading) return <section className="panel production-loading" role="status">Loading your company setup…</section>;
-  if (!workspace) return <section className="panel production-empty"><span className="metric-icon metric-lime"><Crm.Store size={20} /></span><h2>Start with your dealership</h2><p>No dealership workspace is linked to this account yet. If you were invited to a team, accept that invitation first.</p><div><Button to="/start">Set up a dealership <Crm.ArrowForward size={18} /></Button><Button to="/invite" variant="outline">Accept an invitation</Button></div></section>;
+  if (!workspace) return <section className="panel production-empty"><span className="metric-icon metric-lime"><Crm.Store size={20} /></span><h2>Start with your dealership</h2><p>No dealership workspace is linked to this account yet. If you were invited to a team, accept that invitation first.</p><div><Button to="/onboarding">Set up a dealership <Crm.ArrowForward size={18} /></Button><Button to="/invite" variant="outline">Accept an invitation</Button></div></section>;
   const planName = request?.plan_code ? request.plan_code[0].toUpperCase() + request.plan_code.slice(1) : "No plan selected";
   const serviceLabel: Record<string, string> = { website_review: "Website review", website_build: "Dealership website", social_profile_setup: "Social profile setup", managed_social: "Managed social content" };
   return <>
@@ -940,6 +976,7 @@ function ProductionWorkspaceHome({ workspace, request, services, appointmentStat
       <div className="production-status-head"><span className="production-status-icon"><Crm.Store size={20} /></span><span><small>YOUR DEALERSHIP</small><b>{workspace.name}</b><em>{workspace.branch}</em></span><span className="pending-pill">{request?.status?.replaceAll("_", " ") || "Setup in progress"}</span></div>
       <div className="production-payment-note"><Crm.Lock size={18} /><span><b>{request?.payment_status === "paid" ? "Paystack payment verified." : request?.payment_status === "pending" ? "Subscription payment is pending." : "Subscription payment has not started."}</b><small>{request?.payment_status === "paid" ? "Your recurring subscription is active. Service setup still follows the approved scope and schedule." : request?.payment_status === "pending" ? "Complete Paystack checkout to activate this plan." : "Complete Paystack checkout after billing terms and inclusive tax treatment are configured."}</small></span></div>
       {request && <div className="live-plan-summary"><div><small>REQUESTED PLAN</small><b>{planName} · {request.billing_interval === "annual" ? "Annual upfront" : "Monthly"}</b></div><div><small>PROPOSED SUBSCRIPTION</small><b>{formatCurrencyMinor(request.subscription_amount_minor)}{request.billing_interval === "monthly" ? " / month" : " / year"}</b></div><div><small>SETUP SERVICE</small><b>{formatCurrencyMinor(request.setup_fee_minor)}{request.setup_installments === 3 ? " · 3 instalments" : ""}</b></div></div>}
+      {!preview && request && <ResumeCheckout request={request} />}
       {request?.tax_status === "configuration_required" && <p className="quote-pending">VAT treatment is still being configured, so the displayed prices are not a final payable quote.</p>}
     </section>
     <section className="panel production-checklist"><div className="panel-header"><div><span className="panel-kicker">A GOOD PLACE TO BEGIN</span><h2>Your first steps</h2></div><span className="tasks-counter">Ready after activation</span></div><div className="production-todo-list"><ProductionTodo title="Add or import vehicles" detail="Owners and managers can now import supported CSV files with duplicate review." /><ProductionTodo title="Capture your first customer enquiry" detail="Your lead workspace opens when the subscription is active." /><ProductionTodo title="Assign a customer follow-up" detail="Keep the next action visible for your team." /><ProductionTodo title="Invite your staff" detail="Team members join this dealership through an invitation." /><ProductionTodo title="Complete your selected service brief" detail="Website and social work needs an agreed scope and customer approval." /></div><Button to={preview ? "/demo/imports" : "/app/imports"} variant="outline">Import records <Crm.ArrowForward size={18} /></Button><Button to={preview ? "/demo/team" : "/app/team"} variant="outline">Manage team access <Crm.ArrowForward size={18} /></Button><p className="app-disclaimer">{preview ? "This setup example is separate from your sample stock and enquiries. No subscription or payment is created." : "These are setup reminders. No demo records are shown in a production company workspace."}</p></section>
@@ -1305,13 +1342,13 @@ export default function App() {
       <Route path="/tutorial" element={<Tutorial />} />
       <Route path="/privacy" element={<PrivacyNotice />} />
       <Route path="/terms" element={<TermsNotice />} />
-      <Route path="/start" element={<Navigate to="/signup" replace />} />
-      <Route path="/invite" element={<Navigate to="/accept-invite" replace />} />
+      <Route path="/start" element={<Navigate to={startDestination(location.search)} replace />} />
+      <Route path="/invite" element={<Navigate to={{ pathname: "/accept-invite", search: location.search }} replace />} />
       <Route path="/signup/*" element={<PublicAuth mode="signup" />} />
       <Route path="/login/*" element={<PublicAuth mode="login" />} />
       <Route path="/account/*" element={<ClerkProtected><AccountPage /></ClerkProtected>} />
       <Route path="/accept-invite" element={<AcceptInvitePage />} />
-      <Route path="/onboarding" element={<ClerkProtected><OnboardingWizard /></ClerkProtected>} />
+      <Route path="/onboarding" element={isPreviewMode ? <OnboardingWizard /> : <ClerkProtected><OnboardingWizard /></ClerkProtected>} />
       <Route path="/app/team" element={<ClerkProtected><InviteStaffPage /></ClerkProtected>} />
       <Route path="/access-denied" element={<main className="clerk-auth-page"><Brand /><h1>You don’t have access to this dealership</h1><p>Ask a dealership owner to invite you with the correct work email and role.</p><Link className="button button-dark" to="/account">Manage your account</Link></main>} />
       <Route path="/app" element={<WorkspaceRoute />} />

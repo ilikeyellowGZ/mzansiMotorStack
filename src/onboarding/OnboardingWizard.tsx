@@ -10,6 +10,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { paymentReference } from "../auth/redirect";
 import { Brand } from "../brand/Brand";
 import {
   appMode,
@@ -25,6 +26,8 @@ import {
   getSetupFee,
   getSetupScope,
   normaliseWebsiteUrl,
+  earliestAppointmentDate,
+  validateDealership,
   planDetails,
   type OnboardingAnswers,
   type PlanCode,
@@ -60,9 +63,6 @@ const focusAreas = [
   "Responding to enquiries faster",
   "Understanding sales performance",
 ];
-const southAfricanDateFormatter = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Africa/Johannesburg",
-});
 
 const socialOptions: (SocialPlatform | "None yet")[] = [
   "Facebook",
@@ -153,7 +153,7 @@ function WizardFrame({
             <ArrowLeft size={15} /> Back to home
           </Link>
           <span>
-            Already have an account? <Link to="/login">Sign in</Link>
+            {isPreviewMode ? <Link to="/demo">Sample workspace</Link> : <Link to="/login">Sign in</Link>}
           </span>
         </div>
         <div className="auth-content wizard-content">
@@ -374,7 +374,7 @@ function StepNavigation({
 }) {
   return (
     <div className="wizard-navigation">
-      {step > 1 ? (
+      {step > 2 || isPreviewMode ? (
         <WizardButton variant="quiet" onClick={onBack}>
           <ArrowLeft size={15} /> Back
         </WizardButton>
@@ -436,111 +436,111 @@ function ConfigurationRequired() {
 }
 
 export function OnboardingWizard() {
+  const [params] = useSearchParams();
+  if (isPreviewMode) return <SetupForm />;
+  if (!hasApprovedLegalNotices && appMode === "production") return <LegalNoticesRequired />;
+  if (appMode !== "production" || !hasSupabaseConfig) return <ConfigurationRequired />;
+  const reference = paymentReference(params);
+  return reference ? <PaymentReturn key={reference} reference={reference} /> : <SignedInSetup />;
+}
+
+// Submission creates an active membership before checkout. Verify a return
+// independently of the normal member redirect and any local draft.
+function PaymentReturn({ reference }: { reference: string }) {
+  const [message, setMessage] = useState("");
+  const [paid, setPaid] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setMessage("");
+    void verifyPaystackPayment(reference).then(result => {
+      if (!active) return;
+      if (result.status === "paid" && result.id) {
+        setPaid(true);
+        setMessage("Paystack verified your payment. View your subscription in your workspace.");
+      } else if (result.status === "processing" || result.status === "pending") {
+        setMessage("Paystack is confirming your payment. Check again in a moment.");
+      } else {
+        setMessage("Your payment was not completed. Review your subscription in your workspace.");
+      }
+    }).catch(reason => {
+      if (active) setMessage(reason instanceof Error ? reason.message : "We couldn’t verify the payment yet.");
+    });
+    return () => { active = false; };
+  }, [reference, attempt]);
+
+  return <WizardFrame step={7}>
+    <h1>{paid ? "Your payment is confirmed." : "Payment verification"}</h1>
+    <p role="status">{message || "Checking your payment with Paystack…"}</p>
+    {!paid && message && <WizardButton onClick={() => setAttempt(value => value + 1)}>Check again</WizardButton>}
+    <Link className="button button-outline" to="/app" replace>Continue to workspace status</Link>
+  </WizardFrame>;
+}
+
+function SignedInSetup() {
+  const { user, isLoaded } = useUser();
+  if (!isLoaded || !user) return <WizardFrame>Checking your account…</WizardFrame>;
+  if (user.primaryEmailAddress?.verification?.status !== "verified") {
+    return <WizardFrame>Verify your email address in your Clerk account before continuing.</WizardFrame>;
+  }
+  return <SetupForm key={user.id} email={user.primaryEmailAddress.emailAddress} fullName={user.fullName ?? ""} />;
+}
+
+function SetupForm({ email = "", fullName = "" }: { email?: string; fullName?: string }) {
   const navigate = useNavigate();
-  const { user, isLoaded: clerkLoaded } = useUser();
-  const [searchParams] = useSearchParams();
-  const paymentReference = searchParams.get("reference") ?? searchParams.get("trxref");
   const [answers, setAnswers] = useState<OnboardingAnswers>(emptyAnswers);
   const [step, setStep] = useState(appMode === "demo" ? 1 : 2);
-  const [userReady, setUserReady] = useState(false);
+  const [restoreFailed, setRestoreFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState("saved");
   const [error, setError] = useState("");
-  const [submitted, setSubmitted] = useState<SubmitRequestResult | null>(null);
+  const [requestSaved, setRequestSaved] = useState(false);
+  const [preview, setPreview] = useState<SubmitRequestResult | null>(null);
 
   useEffect(() => {
     let active = true;
     async function restore() {
       setLoading(true);
+      setRestoreFailed(false);
       try {
-        if (appMode === "production" && hasSupabaseConfig && clerkLoaded && user) {
-          const email = user.primaryEmailAddress;
-          if (email?.verification?.status !== "verified") {
-            setError("Verify your email address in your Clerk account before continuing.");
-            return;
-          }
+        if (!isPreviewMode) {
           if (!supabase) throw new Error("Supabase is not configured.");
-          setUserReady(true);
           const { data: memberships, error: membershipError } = await supabase.from("organization_memberships")
             .select("organization_id").eq("status", "active").limit(1);
+          if (!active) return;
           if (membershipError) throw membershipError;
           if (memberships?.length) {
             navigate("/app", { replace: true });
             return;
           }
           const { data: invitation, error: invitationError } = await supabase.functions.invoke("check-pending-invitation", { body: {} });
+          if (!active) return;
           if (invitationError) throw invitationError;
           if (invitation?.hasInvitation) {
             navigate("/accept-invite?pending=1", { replace: true });
             return;
           }
-          const draft = await loadOnboardingDraft();
-          if (draft) {
-            setAnswers({ ...emptyAnswers, ...draft.answers, email: email.emailAddress, fullName: user.fullName ?? "" });
-            setStep(Math.min(7, Math.max(2, draft.currentStep)));
-          } else {
-            setAnswers((current) => ({ ...current, fullName: user.fullName ?? "", email: email.emailAddress }));
-            setStep(2);
-          }
-        } else if (isPreviewMode) {
-          const draft = await loadOnboardingDraft();
-          if (draft) {
-            setAnswers({ ...emptyAnswers, ...draft.answers });
-            setStep(Math.min(7, Math.max(2, draft.currentStep)));
-            setUserReady(true);
-          }
         }
+        const draft = await loadOnboardingDraft();
+        if (!active) return;
+        setAnswers({ ...emptyAnswers, ...draft?.answers, ...(!isPreviewMode && { email, fullName }) });
+        if (draft) setStep(Math.min(7, Math.max(2, draft.currentStep)));
+        setLoading(false);
       } catch {
-        if (active) setError("We couldn?t restore your saved progress. Check your connection and try again.");
-      } finally {
-        if (active && (isPreviewMode || clerkLoaded)) setLoading(false);
+        if (active) {
+          setRestoreFailed(true);
+          setLoading(false);
+        }
       }
     }
     void restore();
     return () => { active = false; };
-  }, [clerkLoaded, user, navigate]);
+  }, [attempt, email, fullName, navigate]);
 
   useEffect(() => {
-    if (loading || !userReady || !paymentReference || submitted) return;
-    let active = true;
-    setBusy(true);
-    setError("");
-    void verifyPaystackPayment(paymentReference)
-      .then(async (result) => {
-        if (!active) return;
-        if (result.status === "paid" && result.id) {
-          const paidRequest: SubmitRequestResult = {
-            id: result.id,
-            status: result.requestStatus ?? "active",
-            currency: result.currency ?? "ZAR",
-            dueTodayMinor: result.dueTodayMinor ?? 0,
-            setupFeeMinor: result.setupFeeMinor ?? 0,
-            installments: result.installments ?? 1,
-            setupScheduleMinor: result.setupScheduleMinor ?? [],
-          };
-          setSubmitted(paidRequest);
-          setStep(7);
-          await saveOnboardingDraft({ currentStep: 7, answers, submittedRequestId: result.id });
-          navigate("/start", { replace: true });
-          return;
-        }
-        setError(result.status === "processing"
-          ? "Paystack is confirming your payment. Refresh this page in a moment."
-          : "The payment was not completed. Review your quote and try checkout again.");
-        navigate("/start", { replace: true });
-      })
-      .catch((reason) => {
-        if (active) setError(reason instanceof Error ? reason.message : "We couldn’t verify the payment yet.");
-      })
-      .finally(() => {
-        if (active) setBusy(false);
-      });
-    return () => { active = false; };
-  }, [answers, loading, navigate, paymentReference, submitted, userReady]);
-
-  useEffect(() => {
-    if (loading || step < 2 || !userReady || submitted) return;
+    if (loading || restoreFailed || step < 2 || preview || requestSaved || busy) return;
     setSaving("saving");
     const timeout = window.setTimeout(() => {
       void saveOnboardingDraft({ currentStep: step, answers })
@@ -548,7 +548,7 @@ export function OnboardingWizard() {
         .catch(() => setSaving("error"));
     }, 450);
     return () => window.clearTimeout(timeout);
-  }, [answers, loading, step, submitted, userReady]);
+  }, [answers, busy, loading, requestSaved, restoreFailed, step, preview]);
 
   const update = <K extends keyof OnboardingAnswers>(
     key: K,
@@ -573,16 +573,18 @@ export function OnboardingWizard() {
     answers.setupPayment,
   ]);
 
-  const handleAccount = async (event: React.FormEvent) => {
+  const handleAccount = (event: React.FormEvent) => {
     event.preventDefault();
-    setUserReady(true);
     setStep(2);
-    if (isPreviewMode) await saveOnboardingDraft({ currentStep: 2, answers });
   };
 
   const next = (event: React.FormEvent) => {
     event.preventDefault();
     setError("");
+    if (step === 2) {
+      const issue = validateDealership(answers);
+      if (issue) { setError(issue); return; }
+    }
     if (step === 3) {
       const requiredWebsite =
         answers.websiteStatus === "happy" ||
@@ -596,6 +598,9 @@ export function OnboardingWizard() {
           return;
         }
         update("websiteUrl", url);
+      } else {
+        update("websiteUrl", "");
+        if (!requiredWebsite) update("websiteReview", false);
       }
     }
     if (step === 4 && !answers.setupMethod) {
@@ -612,8 +617,8 @@ export function OnboardingWizard() {
       if (
         !answers.preferredDate ||
         !answers.preferredTime ||
-        !answers.contactPerson ||
-        !answers.contactPhone
+        !answers.contactPerson.trim() ||
+        !answers.contactPhone.trim()
       ) {
         setError(
           "Add a preferred date, time and contact person for the request.",
@@ -621,8 +626,7 @@ export function OnboardingWizard() {
         return;
       }
       if (
-        answers.setupMethod === "in_person" &&
-        !answers.appointmentAddress.trim()
+        answers.setupMethod === "in_person" && !answers.appointmentAddress.trim()
       ) {
         setError(
           "Add the dealership address so the in-person visit can be reviewed.",
@@ -639,24 +643,35 @@ export function OnboardingWizard() {
 
   const submitRequest = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!answers.plan || !quote) return;
-    if (!answers.termsAccepted || !answers.privacyAcknowledged) {
+    if (busy || !answers.plan || !quote) return;
+    if (!isPreviewMode && (!answers.termsAccepted || !answers.privacyAcknowledged)) {
       setError("Accept the service terms and acknowledge the privacy notice before continuing.");
+      return;
+    }
+    if (answers.setupMethod !== "self_service" && answers.preferredDate < earliestAppointmentDate()) {
+      setStep(6);
+      setError("Choose a future date for your assistance request.");
       return;
     }
     setBusy(true);
     setError("");
     try {
-      if (!isPreviewMode) await acceptTerms();
+      if (!isPreviewMode) {
+        await acceptTerms();
+        // The submission RPC links the existing draft to the request atomically.
+        await saveOnboardingDraft({ currentStep: 7, answers });
+      }
       const result = await submitOnboarding(answers);
-      await saveOnboardingDraft({
-        currentStep: 7,
-        answers,
-        submittedRequestId: result.id,
-      });
       if (isPreviewMode) {
-        setSubmitted(result);
+        await saveOnboardingDraft({ currentStep: 7, answers, submittedRequestId: result.id });
+        setPreview(result);
       } else {
+        setRequestSaved(true);
+        if (result.dueTodayMinor !== quote.dueToday || result.installments !== quote.installments ||
+            result.setupFeeMinor !== quote.setupFee) {
+          navigate("/app", { replace: true });
+          return;
+        }
         const checkout = await startPaystackCheckout(result.id);
         window.location.assign(checkout.checkoutUrl);
       }
@@ -671,13 +686,15 @@ export function OnboardingWizard() {
     }
   };
 
-  if (
-    appMode === "unconfigured" ||
-    (appMode === "production" && !hasSupabaseConfig)
-  )
-    return <ConfigurationRequired />;
-  if (appMode === "production" && !hasApprovedLegalNotices)
-    return <LegalNoticesRequired />;
+  if (requestSaved) return <WizardFrame step={7}>
+    <h1>Your setup request is saved.</h1>
+    {error ? <p role="alert">{error}</p> : <p role="status">Opening checkout…</p>}
+    <Link className="button button-primary" to="/app">View your request and resume checkout</Link>
+  </WizardFrame>;
+  if (restoreFailed) return <WizardFrame>
+    <p role="alert">We couldn’t restore your saved progress. Check your connection and try again.</p>
+    <WizardButton onClick={() => setAttempt(value => value + 1)}>Try again</WizardButton>
+  </WizardFrame>;
   if (loading)
     return (
       <WizardFrame>
@@ -687,27 +704,16 @@ export function OnboardingWizard() {
       </WizardFrame>
     );
 
-  if (submitted && quote)
+  if (preview && quote)
     return (
       <WizardFrame step={7}>
         <div className="onboarding-done">
           <div className="done-mark">
             <Check size={27} />
           </div>
-          <div className="eyebrow">
-            <span className="eyebrow-dot" />{" "}
-            {isPreviewMode ? "PREVIEW COMPLETE" : "PAYMENT VERIFIED"}
-          </div>
-          <h1>
-            {isPreviewMode
-              ? "Your sample setup is ready."
-              : "Your payment is confirmed."}
-          </h1>
-          <p>
-            {isPreviewMode
-              ? "This demo stored a draft only in this browser session. No account, payment or service request was created."
-              : "Paystack verified your first charge and your recurring subscription is set up. We’ll begin activation from the verified payment record."}
-          </p>
+          <div className="eyebrow">PREVIEW COMPLETE</div>
+          <h1>Your sample setup is ready.</h1>
+          <p>Your sample stays in this browser session. No account, payment or service request was created.</p>
           <div className="done-request-summary">
             <span>
               {planDetails[answers.plan as PlanCode].name} ·{" "}
@@ -716,46 +722,19 @@ export function OnboardingWizard() {
                 : "Monthly"}
             </span>
             <b>
-              {formatMoney(submitted.dueTodayMinor)}{" "}
-                <small>paid today</small>
+              {formatMoney(preview.dueTodayMinor)}{" "}
+              <small>sample total</small>
             </b>
-            <span>Payment status · {submitted.status.replaceAll("_", " ")}</span>
           </div>
-          <div className="done-checklist">
-            <b>What happens next</b>
-            <span>
-              <Check size={14} /> Dealership and owner details recorded
-            </span>
-            {answers.setupMethod !== "self_service" && (
-              <span>
-                <Clock3 size={14} /> Assistance appointment requested ·
-                confirmation pending
-              </span>
-            )}
-            <span>
-              <Check size={14} /> Paystack card subscription verified
-            </span>
-            <span>
-              <CircleHelp size={14} /> Secure record upload will be available
-              after setup is approved
-            </span>
-          </div>
-          <WizardButton
-            onClick={() => {
-              navigate(isPreviewMode ? "/demo" : "/app");
-            }}
-          >
-            {isPreviewMode
-              ? "Open the sample workspace"
-              : "Continue to workspace status"}{" "}
-            <ArrowRight size={15} />
+          <WizardButton onClick={() => navigate("/demo")}>
+            Open the sample workspace <ArrowRight size={15} />
           </WizardButton>
         </div>
       </WizardFrame>
     );
 
   const currentStep = Math.max(1, Math.min(7, step));
-  const meetingDateMin = southAfricanDateFormatter.format(new Date());
+  const meetingDateMin = earliestAppointmentDate();
 
   return (
     <WizardFrame step={currentStep}>
@@ -771,13 +750,13 @@ export function OnboardingWizard() {
         </p>
       )}
 
-      {currentStep === 1 && (
+      {isPreviewMode && currentStep === 1 && (
         <form className="auth-form wizard-form" onSubmit={handleAccount}>
           <TextField label="Full name" value={answers.fullName} onChange={(value) => update("fullName", value)} autoComplete="name" required />
           <TextField label="Email address" type="email" value={answers.email} onChange={(value) => update("email", value)} autoComplete="email" required />
-          <p className="form-note"><ShieldCheck size={15} /><span>The sample demo keeps this draft in this browser session only. Live accounts are managed through Clerk.</span></p>
+          <p className="form-note"><ShieldCheck size={15} /><span>This preview saves your draft only in this browser session.</span></p>
           <WizardButton type="submit">Continue <ArrowRight size={15} /></WizardButton>
-          <p className="auth-legal">Already have an account? <Link to="/login">Sign in</Link>. Invited to a dealership? <Link to="/accept-invite">Accept your invitation</Link>.</p>
+          <p className="auth-legal">Use fictional details to explore setup.</p>
         </form>
       )}
 
@@ -922,7 +901,6 @@ export function OnboardingWizard() {
             <div className="conditional-panel">
               <TextField
                 label="Website address"
-                type="url"
                 value={answers.websiteUrl}
                 onChange={(value) => update("websiteUrl", value)}
                 placeholder="www.yourdealership.co.za"
@@ -1080,7 +1058,7 @@ export function OnboardingWizard() {
           <StepNavigation
             step={3}
             onBack={() => setStep(2)}
-            onSkip={() => setStep(4)}
+            onSkip={() => { update("websiteStatus", "not_now"); update("websiteUrl", ""); update("websiteReview", false); setStep(4); }}
           />
         </form>
       )}
@@ -1662,7 +1640,7 @@ export function OnboardingWizard() {
             </ReviewSection>
           )}
           <div className="final-amount">
-            <span>CHARGE DUE TODAY</span>
+            <span>{isPreviewMode ? "SAMPLE TOTAL" : "CHARGE DUE TODAY"}</span>
             <strong>{formatMoney(quote.dueToday)}</strong>
             <small>
               VAT treatment must be configured before checkout can proceed.
@@ -1673,28 +1651,25 @@ export function OnboardingWizard() {
               the subscription renewal date.
             </small>
           </div>
-          <label className="consent-check">
-            <input type="checkbox" checked={answers.termsAccepted} onChange={(event) => update("termsAccepted", event.target.checked)} required />
-            <span>I accept the <Link to="/terms" target="_blank">service terms</Link>.</span>
-          </label>
-          <label className="consent-check">
-            <input type="checkbox" checked={answers.privacyAcknowledged} onChange={(event) => update("privacyAcknowledged", event.target.checked)} required />
-            <span>I have read the <Link to="/privacy" target="_blank">privacy notice</Link>.</span>
-          </label>
-          <label className="consent-check final-confirm">
-            <input type="checkbox" required />
-            <span>
-              I authorize Paystack to charge the amount shown today and to set
-              up recurring card payments for the selected subscription. If I
-              chose three setup instalments, I also authorize the two remaining
-              monthly instalments shown above.
-            </span>
-          </label>
-          {error && (
-            <p className="inline-notice wizard-error" role="alert">
-              {error}
-            </p>
-          )}
+          {!isPreviewMode && <>
+            <label className="consent-check">
+              <input type="checkbox" checked={answers.termsAccepted} onChange={(event) => update("termsAccepted", event.target.checked)} required />
+              <span>I accept the <Link to="/terms" target="_blank">service terms</Link>.</span>
+            </label>
+            <label className="consent-check">
+              <input type="checkbox" checked={answers.privacyAcknowledged} onChange={(event) => update("privacyAcknowledged", event.target.checked)} required />
+              <span>I have read the <Link to="/privacy" target="_blank">privacy notice</Link>.</span>
+            </label>
+            <label className="consent-check final-confirm">
+              <input type="checkbox" required />
+              <span>
+                I authorize Paystack to charge the amount shown today and to set
+                up recurring card payments for the selected subscription. If I
+                chose three setup instalments, I also authorize the two remaining
+                monthly instalments shown above.
+              </span>
+            </label>
+          </>}
           <div className="wizard-navigation">
             <WizardButton
               variant="quiet"
@@ -1705,7 +1680,7 @@ export function OnboardingWizard() {
               <ArrowLeft size={15} /> Back
             </WizardButton>
             <WizardButton type="submit" disabled={busy}>
-              {busy ? (
+              {isPreviewMode ? "Finish preview" : busy ? (
                 "Opening secure checkout…"
               ) : (
                 <>
@@ -1714,12 +1689,12 @@ export function OnboardingWizard() {
               )}
             </WizardButton>
           </div>
-          <p className="auth-legal">
+          {isPreviewMode ? <p>Sample only. No payment will be taken.</p> : <p className="auth-legal">
             Paystack checkout will open in a secure window. Your card details
             are entered on Paystack, and recurring charges start on the selected
             billing schedule. Checkout remains unavailable until the final tax
             treatment is configured.
-          </p>
+          </p>}
         </form>
       )}
     </WizardFrame>
@@ -1804,10 +1779,10 @@ function LegalNoticesRequired() {
       <div className="config-card">
         <b>Required before enabling production signup</b>
         <span>Publish the approved service terms and privacy notice.</span>
-        <code>VITE_SERVICE_TERMS_STATUS=approved</code>
-        <code>VITE_SERVICE_TERMS_VERSION=your-approved-version</code>
-        <code>VITE_PRIVACY_NOTICE_STATUS=approved</code>
-        <code>VITE_PRIVACY_NOTICE_VERSION=your-approved-version</code>
+        <code>VITE_SERVICE_TERMS_STATUS</code>
+        <code>VITE_SERVICE_TERMS_VERSION</code>
+        <code>VITE_PRIVACY_NOTICE_STATUS</code>
+        <code>VITE_PRIVACY_NOTICE_VERSION</code>
         <small>
           Set the same versions in Supabase pricing configuration so acceptance
           timestamps match the published documents.

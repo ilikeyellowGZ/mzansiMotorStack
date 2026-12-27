@@ -32,10 +32,11 @@ Deno.serve(async (req) => {
       global: { headers: { Authorization: authorization } },
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data: membership, error: membershipError } = await userClient.from("organization_memberships")
-      .select("organization_id,role").eq("organization_id", organizationId).eq("status", "active").eq("role", "owner").maybeSingle();
-    if (membershipError) throw membershipError;
-    if (!membership) throw new Error("Only an active dealership owner can issue invitations");
+    const { data: isOwner, error: ownerError } = await userClient.rpc("is_organization_owner", {
+      p_organization_id: organizationId,
+    });
+    if (ownerError) throw ownerError;
+    if (isOwner !== true) throw new Error("Only an active dealership owner can issue invitations");
 
     admin = createSupabaseServerClient(url, secret);
     const { data: profile, error: profileError } = await admin.from("profiles").select("id")

@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { paymentProvider } from "./billingProvider";
 import {
   calculateQuote,
+  earliestAppointmentDate,
+  emptyAnswers,
+  validateDealership,
   getSetupFee,
   getSetupScope,
   normaliseWebsiteUrl,
@@ -103,5 +106,21 @@ describe("billing provider boundary", () => {
         amountMinor: 249967,
       }),
     ).resolves.toEqual({ status: "not_configured" });
+  });
+});
+
+describe("setup form constraints", () => {
+  const valid = { ...emptyAnswers, dealershipName: "Sample Autos", city: "Sample Town", phone: "0000000", province: "Gauteng" };
+  it("accepts complete dealership details", () => {
+    expect(validateDealership(valid)).toBe("");
+  });
+  it.each([{ dealershipName: "   " }, { city: " A " }, { phone: "123456" }, { province: "" }])(
+    "rejects incomplete details before submission (%o)", changes => {
+      expect(validateDealership({ ...valid, ...changes })).toBeTruthy();
+    },
+  );
+  it("allows appointments only after today in South Africa", () => {
+    expect(earliestAppointmentDate(new Date("2026-12-30T21:59:59Z"))).toBe("2026-12-31");
+    expect(earliestAppointmentDate(new Date("2026-12-30T22:00:00Z"))).toBe("2027-01-01");
   });
 });

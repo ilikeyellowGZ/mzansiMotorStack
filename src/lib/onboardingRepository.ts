@@ -165,7 +165,11 @@ export async function verifyPaystackPayment(reference: string) {
   const { data, error } = await getProductionClient().functions.invoke("paystack-verify", {
     body: { reference },
   });
-  if (error) throw await edgeFunctionError(error);
+  if (error) {
+    const response = (error as Error & { context?: Response }).context;
+    if (response instanceof Response && response.status === 402) return { status: "failed" as const };
+    throw await edgeFunctionError(error);
+  }
   return data as {
     status: "paid" | "processing" | "failed" | "pending";
     id?: string;
