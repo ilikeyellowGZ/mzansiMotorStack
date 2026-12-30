@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en-ZA">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; font-src 'self' file:; img-src 'self' file:; form-action 'none'; base-uri 'none'">
+    <title>Vehicle enquiry | Mzansi Motor Stack local preview</title>
+    <link rel="stylesheet" href="preview.css">
+    <script defer src="enquiry.js"></script>
+  </head>
+  <body>
+    <header>
+      <img class="wordmark" src="../../public/brand/mzansi-motorstack-wordmark.png" alt="Mzansi Motor Stack">
+      <span class="preview">
+        <svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="13" rx="2"/><path d="M2 20h20"/></svg>
+        Local preview
+      </span>
+    </header>
+
+    <main>
+      <article aria-labelledby="model">
+        <img class="car" src="../../public/marketing/login-showroom.webp" alt="Green coupé in a Cape Town showroom">
+        <div class="photo-labels">
+          <span class="plate" id="stock">MMS-001</span>
+          <span>AI-generated image</span>
+        </div>
+        <div class="details">
+          <p class="sample">Sample vehicle</p>
+          <h2 id="model">2025 Karoo GT</h2>
+          <p class="price">R 489 900</p>
+          <ul aria-label="Vehicle specifications">
+            <li>
+              <svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3.3 19a10 10 0 1 1 17.4 0H3.3ZM12 5v2M5 9l2 1M19 9l-2 1M12 15l3-5"/><circle cx="12" cy="15" r="1"/></svg>
+              12 400 km
+            </li>
+            <li>
+              <svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><path d="M5 7v10M12 7v10M5 12h12q2 0 2-2V7"/></svg>
+              Automatic
+            </li>
+            <li>
+              <svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M2 21h13M4 21V5q0-2 2-2h5q2 0 2 2v16M4 10h9M13 13h2q2 0 2 2v2a2 2 0 0 0 4 0V8l-4-4M18 5v3q0 2 3 2"/></svg>
+              Petrol
+            </li>
+          </ul>
+        </div>
+      </article>
+
+      <form novalidate autocomplete="off" aria-labelledby="title">
+        <h1 id="title">Vehicle enquiry</h1>
+        <p class="reference">Vehicle reference <strong id="reference"></strong></p>
+        <label for="message">Message</label>
+        <textarea id="message" rows="4" required maxlength="500" spellcheck="false"
+          aria-describedby="error" placeholder="What would you like to know about this car?"></textarea>
+        <p role="alert" id="error"></p>
+        <div class="questions" role="group" aria-label="Sample questions">
+          <button type="button" data-question="Is this car still available?">Availability</button>
+          <button type="button" data-question="Could I book a test drive for Saturday morning?">Test drive</button>
+          <button type="button" data-question="Does this car have a full service history?">Service history</button>
+        </div>
+        <p role="status" id="status"></p>
+        <button type="submit" disabled>
+          Save enquiry locally
+          <svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </button>
+      </form>
+    </main>
+    <footer>
+      <span>Use fictional data only. Nothing is sent. Refresh to start over.</span>
+      <strong id="count">0 local enquiries</strong>
+    </footer>
+  </body>
+</html>
